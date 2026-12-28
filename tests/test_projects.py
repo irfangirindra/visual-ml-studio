@@ -31,7 +31,7 @@ class Projects(unittest.TestCase):
 
     def test_previous_patch_still_requires_original_bytes(self):
         doc = self.save()
-        for version in ('0.13.5', '0.13.6', '0.13.7', '0.13.8'):
+        for version in ('0.13.5', '0.13.6', '0.13.7', '0.13.8', '0.13.9'):
             doc['studio'] = version
             for csv, expected in [(self.csv, 200), (self.csv.replace('\n', '\r\n'), 400)]:
                 response = self.c.post('/api/project/open/' + self.upload(csv), json=doc)

@@ -27,16 +27,15 @@ function recordComparison(d){
 }
 function clearLive(){
  result=null;predictionHandle=null;
- $('result-tag').textContent='—';
  $('result').innerHTML='<div class="empty"><h2>Run the restored workflow</h2><p>Previous scores are in Project. Predictions require a new fit.</p></div>';
- for(const name of ['lab','threshold','review','splitView','predict'])$(name).replaceChildren();
- snapshot='';experiment=null;drag=null
+ for(const name of ['lab','threshold','review','predict'])$(name).replaceChildren();
+ snapshot='';experiment=null
 }
 function showProject(){
  const pane=$('project');
  if(!dataset||busy){pane.textContent='Finish loading or running, then reopen Project.';return}
  const id=dataset.id;
- pane.innerHTML=`<div class="labhead"><div><h2>Project</h2><small>Portable settings · Visual ML Studio 0.13.9</small></div>
+ pane.innerHTML=`<div class="labhead"><div><h2>Project</h2><small>Portable settings · Visual ML Studio 0.14.0</small></div>
  <button class="btn primary" id="saveProject">Save project</button></div>
  <div class="labbox projectCard">
  <h3>${esc(dataset.name)}</h3>
@@ -86,9 +85,9 @@ function showProject(){
     if(!note.isConnected||busy||original!==JSON.stringify(cfg())||file!==$('projectFile').files[0])return;
     if(!confirm('Dataset verified. Replace current workflow and history? Unapplied drafts, unsaved changes and live predictions will be cleared.'))return;
     const restored=doc.nodes.map(n=>({id:newNodeId(),type:n.type,params:n.params}));
-    resetWorkspace();clearLive();nodes=restored;target=doc.target||'';selected=nodes.find(n=>n.type==='model').id;
+    resetWorkspace();clearLive();nodes=restored;ensureStages();target=doc.target||'';selected=nodes.find(n=>n.type==='model').id;
     labPrefs=doc.lab;runLog=doc.history;archived=runLog.length;manifest={saved:doc.saved,data:doc.data};
-    tabs('workflow');changed(true);status('Project restored · Run pipeline to fit');tabs('project')
+    goStage('model');changed(true);status('Project restored · Run pipeline to fit');tabs('project')
    }catch(e){note.textContent=e.message}
   }
  }

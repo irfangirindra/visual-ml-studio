@@ -3,6 +3,7 @@ function decisionControls(p){
  const d=p.decision;
  return `<div class="policyBox"><strong>Binary decisions</strong>
  <p>${d?esc(d.positive)+' ≥ '+d.threshold:'Compare validation alerts for two-class targets.'}</p>
+ ${!enabled?'<p>Choose a target in Model to enable Threshold Lab.</p>':''}
  <button id="policy" class="btn primary" ${enabled?'':'disabled'}>Threshold Lab</button>
  ${d?'<button class="btn" id="clearPolicy">Use default</button>':''}</div>`
 }
@@ -31,7 +32,7 @@ async function openThreshold(node){
  if(busy){status('Wait for training to finish.');return}
  const pane=$('threshold'),snapshot=JSON.stringify(cfg()),old=node.params.decision;
  tabs('threshold');
- pane.innerHTML='<div class="labhead"><h2>Threshold Lab</h2><button class="btn" id="backPolicy">Back to workflow</button></div><div id="trade" role="status"><progress></progress> Fitting training folds…</div>';
+ pane.innerHTML='<div class="labhead"><h2>Threshold Lab</h2><button class="btn" id="backPolicy">Back to Evaluate</button></div><div id="trade" role="status"><progress></progress> Fitting training folds…</div>';
  $('backPolicy').onclick=()=>tabs('workflow');
  const area=$('trade');
  busy=true;renderOverview();

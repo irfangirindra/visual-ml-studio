@@ -1,4 +1,4 @@
-"""Node walkthrough against run.py with a synthetic CSV. Set SCREENSHOTS for captures."""
+"""Stage walkthrough against run.py with a synthetic CSV. Set SCREENSHOTS for captures."""
 import json
 import os
 from pathlib import Path
@@ -33,17 +33,6 @@ def walk(browser, width, height):
         else:
             el.click()
 
-    def node(label):
-        return f'.node:has-text("{label}")'
-
-    def add(key, label):
-        if phone:
-            click('#addNode')
-            click(f'#pickerList button:has-text("{label}")')
-        else:
-            click(f'[data-type={key}]')
-        expect(loc('.node.selected')).to_contain_text(label)
-
     def download(selector):
         with page.expect_download() as item:
             click(selector)
@@ -56,22 +45,21 @@ def walk(browser, width, height):
     expect(loc('#setting-target')).to_be_focused()
     expect(loc('.targetError')).to_be_visible()
     capture('error')
-    click(node('Dataset'))
-    expect(loc('#setting-target')).to_be_in_viewport(ratio=1)
-    capture('dataset')
     loc('#setting-target').select_option('renewed')
-    click('#view-data')
-    click('[data-tab=workflow]')
-    add('select_features', 'Select features')
+    click('[data-stage=load]')
+    click('#prepareNext')
+    capture('prepare')
+    click('#use-select_features')
     click('[data-col=noise]')
+    loc('#inspect button:has-text("Feature Review")').scroll_into_view_if_needed()
     offset = loc('.main').evaluate('el=>el.scrollTop')
     click('#inspect button:has-text("Feature Review")')
     expect(loc('#returnFlow')).to_be_visible()
     click('#returnFlow')
-    expect(loc('.node.selected')).to_be_focused()
+    expect(loc('#edit-select_features')).to_be_focused()
     expect(loc('[data-col=noise]')).not_to_be_checked()
     assert abs(loc('.main').evaluate('el=>el.scrollTop') - offset) <= 1
-    add('cleaner', 'Data Cleaning')
+    click('#use-cleaner')
     capture('cleaning')
     expect(loc('#preview')).to_be_in_viewport(ratio=1)
     click('#preview')
@@ -79,24 +67,24 @@ def walk(browser, width, height):
     expect(loc('#changes .metric').first).to_be_in_viewport(ratio=1)
     capture('preview')
     click('#applyClean')
-    expect(loc('.node.selected')).to_contain_text('1 rule')
-    click(node('ML model'))
+    expect(loc('#summary-cleaner')).to_contain_text('1 applied')
+    click('[data-stage=model]')
     loc('#setting-algorithm').select_option('logistic')
-    click(node('Train / test split'))
+    click('[data-stage=split]')
     expect(loc('#partitionCounts')).to_have_text('96 training rows · 24 held out')
     capture('split')
     click('#showSplit')
     expect(loc('#splitDetails')).to_contain_text('96 rows')
-    click('#splitView button:has-text("Back to workflow")')
-    expect(loc('.node.selected')).to_be_focused()
-    click(node('Dataset'))
-    click(node('ML model'))
+    capture('preview-split')
+    click('[data-stage=model]')
     expect(loc('#setting-algorithm')).to_have_value('logistic')
     expect(loc('#setting-algorithm')).to_be_in_viewport(ratio=1)
-    expect(loc('.node.selected')).to_be_in_viewport()
+    loc('#setting-weight').select_option('balanced')
+    expect(loc('#balancePreview')).to_contain_text('weight')
     capture('model')
     click('#run')
     expect(loc('#reportBtn')).to_be_enabled()
+    capture('evaluate')
     assert json.loads(download('#export'))['cells']
     assert len(download('#aiExport')) > 100
     click('#reportBtn')
@@ -108,20 +96,16 @@ def walk(browser, width, height):
                                           buffer=b'region,visits\n east ,4\nwest,8\n'))
     expect(loc('#saveScores')).to_be_visible()
     assert len(download('#saveScores').splitlines()) == 3
-    click('[data-tab=workflow]')
-    loc(node('Data Cleaning')).press('Enter')
-    expect(loc('[data-rule=column]').first).to_be_focused()
+    click('[data-stage=prepare]')
+    loc('#edit-cleaner').press('Enter')
     loc('#addRule').press('Enter')
     expect(loc('[data-rule=column]').last).to_be_focused()
     click('#preview')
     expect(loc('#applyClean')).to_be_enabled()
     loc('[data-rule=op]').last.select_option('lower')
     expect(loc('#applyClean')).to_be_disabled()
-    page.keyboard.press('Escape')
-    expect(loc('.node.selected')).to_be_focused()
-    click(node('ML model'))
-    click('[data-tab=data]')
-    click('[data-tab=workflow]')
+    click('[data-stage=model]')
+    click('[data-stage=load]')
     click('#run')
     expect(loc('.rule')).to_have_count(2)
     expect(loc('#draftState')).to_contain_text('cancel')
@@ -131,12 +115,15 @@ def walk(browser, width, height):
     assert page.evaluate('!!result && !!predictionHandle && !!reportId')
     click('#addRule')
     loc('[data-rule=op]').last.select_option('upper')
+    click('[aria-label="Move rule 2 up"]')
+    expect(loc('[data-rule=op]').first).to_have_value('upper')
+    click('[aria-label="Move rule 2 up"]')
     click('#preview')
     expect(loc('#applyClean')).to_be_enabled()
     click('#applyClean')
     assert page.evaluate('!result && !predictionHandle && !reportId')
     expect(loc('#reportBtn')).to_have_count(0)
-    click(node('Select features'))
+    click('#edit-select_features')
     click('#inspect button:has-text("Feature Review")')
     click('#review input[aria-label="Use noise"]')
     page.once('dialog', lambda dialog: dialog.dismiss())
@@ -145,22 +132,23 @@ def walk(browser, width, height):
     page.once('dialog', lambda dialog: dialog.accept())
     click('#useCols')
     expect(loc('[data-col=noise]')).to_be_checked()
-    if width == 1440:
-        loc('[data-type=drop_duplicates]').drag_to(loc('.connector[data-index="4"]'))
-        expect(loc('.node').nth(4)).to_contain_text('Remove duplicates')
-        click('#delete-node')
-        click('#addNode')
-        loc('#pickerSearch').fill('clean')
-        loc('#pickerList button').press('Enter')
-        expect(loc('[data-rule=column]').first).to_be_focused()
-        for size in (851, 850, 761, 760, 550, 540):
-            page.set_viewport_size(dict(width=size, height=900))
-            click(node('Dataset'))
-            expect(loc('#setting-target')).to_be_in_viewport(ratio=1)
-            loc(node('ML model')).press('Space')
-            expect(loc('#setting-algorithm')).to_be_focused()
-            page.keyboard.press('Escape')
-            expect(loc('.node.selected')).to_be_focused()
+    loc('#use-drop_duplicates').press('Space')
+    expect(loc('#use-drop_duplicates')).to_be_checked()
+    loc('#use-drop_duplicates').press('Space')
+    expect(loc('#use-drop_duplicates')).not_to_be_checked()
+    click('#edit-scale')
+    loc('#setting-method').select_option('robust')
+    click('#use-scale')
+    click('#use-scale')
+    expect(loc('#setting-method')).to_have_value('robust')
+    click('#guide')
+    expect(loc('dialog[open]')).to_be_visible()
+    page.keyboard.press('Escape')
+    page.once("dialog", lambda d: d.accept())
+    click("#resetSettings")
+    expect(loc("#use-cleaner")).not_to_be_checked()
+    expect(loc("#use-impute")).to_be_checked()
+    expect(loc("#dataset-name")).to_have_text("visits.csv")
     assert not errors, errors
     print(width, 'passed')
     page.close()
@@ -169,5 +157,5 @@ def walk(browser, width, height):
 if __name__ == '__main__':
     with sync_playwright() as p:
         with p.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
-            for size in ((1440, 900), (820, 900), (390, 844)):
+            for size in ((390, 844), (820, 900), (1440, 900)):
                 walk(browser, *size)

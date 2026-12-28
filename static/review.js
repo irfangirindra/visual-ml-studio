@@ -31,7 +31,7 @@ async function featureReview(){
   if(id!==JSON.stringify(cfg()))return;
   const node=nodes.find(n=>n.type==='select_features'),cols=node?.params.columns||[];
   const items=d.items.sort((a,b)=>b.reasons.length-a.reasons.length);
-  pane.innerHTML=`<div class="labhead"><h2>Feature Review</h2><button class="btn" id="returnFlow">Back to workflow</button></div>
+  pane.innerHTML=`<div class="labhead"><h2>Feature Review</h2><button class="btn" id="returnFlow">Back to ${stage==='evaluate'?'Evaluate':'Prepare'}</button></div>
   <p>${d.rows} training rows · Target excluded: ${esc(target)} · ${esc(splitCaption(d.split))}</p>
   <p>Checked inputs stay in the model. Flags are prompts for investigation, not proof of leakage. Compare changes using CV.</p>
   <div class="table-wrap"><table><thead><tr><th>Use</th><th>Feature</th><th>Suggestion</th><th>Evidence</th></tr></thead><tbody>
@@ -48,10 +48,10 @@ async function featureReview(){
    if(!keep.length)return alert('Keep at least one feature.');
    const ordered=inputFields().map(x=>x.name).filter(c=>keep.includes(c));
    if(!confirm('Use '+keep.length+' of '+items.length+' inputs? Reopen Feature Review to reselect.'))return;
-   analysisDirty=false;tabs('workflow');
-   if(!node)insert('select_features',defaultIndex('select_features'));
+   analysisDirty=false;
+   if(!node)enable('select_features');
    const n=nodes.find(x=>x.type==='select_features');
-   n.params.columns=ordered;selected=n.id;changed();visitInspector(true)
+   n.params.columns=ordered;goStage('prepare','select_features');changed();visitInspector(true)
   }
  }catch(e){pane.querySelector('p').textContent=e.message}
 }

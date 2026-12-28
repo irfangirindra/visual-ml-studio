@@ -1,6 +1,6 @@
 // Local reference only. No dataset values enter the guide.
 const topics={
- workflow:['Workflow','Assemble a pipeline in order. Select a card to edit it in Inspector.','Click Impute before encoding customer segments. Use Earlier or Later to move it.','Changing settings invalidates results. Run again.'],
+ workflow:['Workflow','Choose a stage to edit its settings.','Enable imputation in Prepare to fill missing inputs.','Changing settings invalidates results. Run again.'],
  data:['Data explorer','Check types, gaps and distributions before modeling.','Check whether a blank spend field means zero or unknown.','Exploration includes the full source. Use training evidence to select inputs.'],
  lab:['Experiment Lab','Rank candidates using shared validation folds within training data.','Compare churn models by macro recall if each class matters equally.','Small score differences can reflect fold variation. Keep the final test separate.'],
  results:['Results','Read holdout metrics alongside baseline and class counts. Cluster scores use fitted data.','Check missed cancellations and false alerts before sharing a report.','Do not repeatedly tune on the holdout.'],
@@ -50,7 +50,9 @@ function infoButton(key,name){
  b.setAttribute('aria-label','Help for '+name);b.onclick=()=>guide(key);return b
 }
 function addNodeHelp(n){
- $('inspect').querySelector('h3').append(infoButton(n.type,TYPES[n.type].name));
+ const help=infoButton(n.type,TYPES[n.type].name);
+ if(stage==='prepare')$('edit-'+n.type).after(help);
+ else $('inspect').querySelector('h3').firstChild.after(help);
  if(n.type==='model'){
   const id=n.params.algorithm.replace(/_(classifier|regressor)$/,'');
   $('setting-algorithm').after(infoButton(id,'selected algorithm'))
@@ -58,7 +60,7 @@ function addNodeHelp(n){
 }
 function guide(key){
  key=key||document.querySelector('.tab-panel:not(.hidden)')?.id;
- key=({splitView:'split',lab:'lab'})[key]||key;
+ if(key==='workflow'&&stage!=='prepare')key=stage;
  const dlg=document.createElement('dialog');
  dlg.className='stability guide';dlg.setAttribute('aria-label','Studio help');
  dlg.innerHTML='<div class="labhead"><strong>Studio help</strong><button class="btn">Close</button></div><label>Topic<select></select></label><article aria-live="polite"></article>';

@@ -22,10 +22,9 @@ function openCleaner(node){
  let revision=0, report=null;
  function invalidate(edit=true){
   if(edit)node.draft=draft;
-  const count=node.params.rules.length;
-  $('draftState').textContent=(node.draft?'Draft · ':'' )+count+' applied · Source unchanged';
-  const label=$('flow').querySelector('.selected small');
-  if(label)label.textContent=label.title=descriptor(node);
+
+  $('draftState').textContent=node.draft?'Draft · Preview before applying.':'Rules run from top to bottom. The source stays unchanged.';
+  updateDraftLabel(node);
   revision++;report=null;$('applyClean').disabled=true;
   $('changes').textContent='Preview the draft before applying. Filters keep matching rows only.'
  }
@@ -43,11 +42,16 @@ function openCleaner(node){
     r.op==='missing_token'?'<input aria-label="Missing token" data-rule="value" maxlength="256" placeholder="Exact text" value="'+esc(r.value)+'">':
     compare?(eq?selectRule('kind',{number:'Number',text:'Text'},r.kind):'')+'<input aria-label="Comparison value" data-rule="value" maxlength="256" placeholder="'+(r.kind==='text'?'Exact text':'Number')+'" value="'+esc(r.value)+'">':'';
    return `<div class="rule" data-index="${i}"><b>${i+1}</b>${selectRule('column',columns,r.column)}${selectRule('op',ruleNames,r.op)}${detail}
-    <button class="btn" title="Remove rule" aria-label="Remove rule ${i+1}">×</button></div>`
+    <span class="ruleActions"><button class="btn" title="Remove rule" aria-label="Remove rule ${i+1}">×</button>
+    ${i?'<button class="btn" aria-label="Move rule '+(i+1)+' up">↑</button>':''}</span></div>`
   }).join('');
   $('addRule').disabled=draft.length>=12;
   pane.querySelectorAll('.rule').forEach((row,i)=>{
    row.querySelector('button').onclick=()=>{draft.splice(i,1);draw();($('rules').querySelector('select')||$('addRule')).focus()};
+   if(i)row.querySelectorAll('button')[1].onclick=()=>{
+    [draft[i-1],draft[i]]=[draft[i],draft[i-1]];
+    draw();$('rules').children[i-1].querySelector('select').focus();
+   };
    row.querySelectorAll('select,input').forEach(el=>{
     const key=el.dataset.rule;
     if(key==='value')el.oninput=()=>{draft[i].value=el.value;invalidate()};
@@ -62,7 +66,7 @@ function openCleaner(node){
  }
  $('addRule').onclick=()=>{add();draw();$('rules').lastElementChild.querySelector('select').focus()};
  $('cancelClean').onclick=()=>{
-  delete node.draft;render();editor.scrollTop=0;focusCard();
+  delete node.draft;render();focusCard();
  };
  $('preview').onclick=async()=>{
   invalidate(false);
@@ -83,12 +87,7 @@ function openCleaner(node){
     ${x.added.length?'<p>Original date becomes ISO text. Added year, month and weekday (Monday = 0). Use Select Features to exclude raw dates.</p>':''}
     ${table(['Row','Before','After',...x.added],x.examples.map(row=>row.map((v,i)=>i>0&&typeof v==='string'&&v.trim()!==v?JSON.stringify(v):v)))}</section>`).join('');
    $('applyClean').disabled=!d.after;
-   const bar=pane.querySelector('.rulebar');
-   const head=compact.matches?editor.querySelector('.side-head').offsetHeight:0;
-   const offset=area.getBoundingClientRect().top-editor.getBoundingClientRect().top;
-   if(area.getBoundingClientRect().bottom>editor.getBoundingClientRect().bottom){
-    editor.scrollTop+=offset-head-bar.offsetHeight-6;
-   }
+   pane.querySelector('.rulebar').scrollIntoView({block:'start'});
   }catch(e){if(token===revision&&area.isConnected){
     area.textContent=e.message;area.scrollIntoView({block:'nearest'});
    }}
@@ -101,7 +100,7 @@ function openCleaner(node){
   const lost=report.before-report.after, invalid=report.steps.reduce((sum,x)=>sum+x.invalid,0);
   if((lost||invalid)&&!confirm('Apply to this workflow? '+lost+' rows removed, '+invalid+' values converted to missing. Source unchanged.'))return;
   delete node.draft;
-  node.params.rules=structuredClone(draft);changed();focusCard();editor.scrollTop=0;
+  node.params.rules=structuredClone(draft);changed();focusCard();
  };
  draw(false)
 }

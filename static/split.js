@@ -36,9 +36,9 @@ async function summarizeSplit(box){
  }
 }
 function showSplit(){
- tabs('splitView');
+ $('splitView').scrollIntoView({block:'nearest'});
  const pane=$('splitView'),snapshot=JSON.stringify(cfg());
- pane.innerHTML=`<div class="labhead"><h2>Split preview</h2><button class="btn" onclick="tabs('workflow')">Back to workflow</button></div>
+ pane.innerHTML=`<div class="labhead"><h2>Split preview</h2></div>
  <div id="splitDetails" role="status"></div>
  <div class="labhead"><h3>Training validation</h3><label>Preview folds <select id="previewFolds">${[2,3,4,5].map(k=>'<option>'+k+'</option>').join('')}</select></label></div>
  <div id="foldDetails"></div>`;

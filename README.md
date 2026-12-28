@@ -1,4 +1,4 @@
-# Visual ML Studio · v0.13.9
+# Visual ML Studio · v0.14.0
 
 Build a machine-learning workflow in your browser without writing code. Explore a CSV, prepare columns, compare models and export a report or reproducible notebook. FastAPI runs pandas, NumPy and scikit-learn on your computer. The app requires no API key and sends no data to an external model.
 
@@ -6,10 +6,10 @@ Build a machine-learning workflow in your browser without writing code. Explore 
 
 Studio opens with no dataset. Choose **Upload CSV**, drop one CSV onto the page, or select **Iris flowers**, **Wine** or **Diabetes**. The workflow appears after the data passes validation. Your file name and profile identify the active data.
 
-- For a first run, select **Iris flowers**, choose **Run pipeline**, then open **Business report** in Results.
-- For your own CSV, review **Data explorer** and select the target column in the model inspector. For clustering, leave the target empty.
-- To switch datasets, use **Upload CSV** in the header or Dataset inspector, drop another CSV, or choose **Example data**. You can select the same file again. Canceling or failing an import keeps the current work.
-- Save your project before confirming a replacement or choosing **Start over**. Both clear the current workflow and results on success. **Clear** on the canvas removes pipeline steps while keeping your dataset.
+- For a first run, select **Iris flowers**, choose **Run pipeline**, then open **Business report** in Evaluate.
+- For a CSV, check the source profile in **Load**. Choose a target in **Split** or **Model** for supervised learning. Clustering can optionally exclude a label column.
+- To switch datasets, use **Upload CSV** in the header, drop another CSV, or choose **Examples**. You can select the same file again. Canceling or failing an import keeps the current work.
+- **Start over** returns to the empty import screen. **Prepare → Reset settings** keeps the dataset and history, resets settings to their defaults and clears live results. Save your project first.
 - Refreshing the page starts a new session. To resume, load the original data and use **Project → Choose file → Verify & restore**.
 
 ## Quick start on Windows
@@ -35,13 +35,12 @@ On macOS/Linux, use `python3 -m venv .venv`, `.venv/bin/python -m pip install -r
 
 ## First workflow
 
-- **Data explorer**: shape, missing values, duplicate rows, data types, uniqueness, numeric summary, IQR outliers, distribution, Pearson correlations, preview and source CSV export.
-- **Workflow**: drag nodes from the library into the canvas, or click to add at a suitable position. Drag nodes to reorder; select to configure. Nodes form a single ordered chain. Branching is unsupported.
-- **Dataset**: select a target. **Select features**: exclude IDs/date leakage or irrelevant columns. **Impute**, **Encode** and **Scale** configure learned transforms. **Remove duplicates** operates after optional cleaning and before splitting.
-- **Train/Test Split**: random, chronological or grouped validation. Random classification stratifies; preprocessing is fitted on training only.
-- **Model**: 17 built-in estimators (7 classifiers, 7 regressors, 3 clusterers), with relevant validated parameters. XGBoost and deep learning are not part of this version.
-- **Evaluate**: classification (accuracy, balanced accuracy, weighted precision/recall/F1, confusion, optional binary ROC/AUC, per-class report and majority baseline); regression (MAE/RMSE/R², mean baseline, actual-v-predicted and residual plot); clustering (sizes, silhouette and Davies–Bouldin where defined, PCA scatter with noise labels). Optional 3-/5-fold CV on training data and held-out permutation importance. Clustering is fitted in-sample, not held-out prediction.
-- **Export notebook**: exports the actual Python implementation and selected settings, with no private CSV embedded. Download the source CSV from Data explorer and put it beside the notebook as `dataset.csv`. Run the notebook in a Python kernel with requirements installed.
+- **Load**: shape, missing values, duplicate rows, data types, uniqueness, numeric summary, IQR outliers, distribution, Pearson correlations, preview and source CSV export.
+- **Prepare** lets you choose which transformations to apply. Select features to exclude IDs or fields that could leak outcomes. Duplicate removal runs after cleaning and before input selection.
+- **Split** supports random, chronological and grouped validation. Random classification uses stratification. Studio fits learned transformations separately on each training fold.
+- **Model** offers 7 classifiers, 7 regressors and 3 clustering algorithms. Choose a task to see the relevant algorithms and settings.
+- **Evaluate & Predict** shows task-specific results. Classification includes a confusion matrix, class metrics and a majority baseline. Regression includes MAE, RMSE, R² and a mean baseline. Clustering describes fitted groups. After a supervised run, use **Predict** to score new rows.
+- **Export notebook**: exports the actual Python implementation and selected settings, with no private CSV embedded. Download the source CSV from Load and put it beside the notebook as `dataset.csv`. Run the notebook in a Python kernel with requirements installed.
 
 ## Limits and safety
 
@@ -53,15 +52,15 @@ On macOS/Linux, use `python3 -m venv .venv`, `.venv/bin/python -m pip install -r
 
 ## Business report
 
-After a successful run choose Results → Business report → Download HTML. Open the saved file and use Print → Save as PDF. This static report needs no server or scripts. Only the latest run on this server is available. Workflow edits require another run. Export never fits the model. Training CV appears separately when enabled in Evaluate. Lab history is excluded.
+After a successful run choose Evaluate → Business report → Download HTML. Open the saved file and use Print → Save as PDF. This static report needs no server or scripts. Only the latest run on this server is available. Workflow edits require another run. Export never fits the model. Training CV appears separately when enabled in Evaluate. Lab history is excluded.
 
 Review feature names, class labels and aggregate counts before sharing. They can still identify sensitive groups. No individual records, predictions, scatter points, session tokens or filter literals are exported. Keep the original project and matching data separately for full reproduction.
 
 ## Balance classes
 
-Choose a classifier and target with a train/test split. Drag **Balance classes** onto the canvas or click it. It sits between Split and Model. The inspector shows final training counts, shares and class weights. None keeps equal row weights. Balanced assigns each row weight N / (K × class count), using the N rows and K classes available to that fit. Weights are recalculated inside every training fold. Validation, holdout and Feature Review keep their original rows. No synthetic rows, SMOTE or oversampling are used, avoiding invented examples and dataset expansion.
+Choose a classifier and target with a train/test split. In Model, set **Class weights** to **Balanced**. Studio shows final training counts, shares and class weights. None keeps equal row weights. Balanced assigns each row weight N / (K × class count), using the N rows and K classes available to that fit. Weights are recalculated inside every training fold. Validation, holdout and Feature Review keep their original rows. No synthetic rows, SMOTE or oversampling are used, avoiding invented examples and dataset expansion.
 
-Balanced supports Logistic Regression, Random Forest, Decision Tree and SVC. Experiment Lab limits its choices accordingly. Remove the node before switching to regression or clustering. Structured SVC splits still omit probability calibration and Threshold Lab.
+Balanced supports Logistic Regression, Random Forest, Decision Tree and SVC. Experiment Lab limits its choices accordingly. Turn off weighting to switch to regression or clustering. Structured SVC splits still omit probability calibration and Threshold Lab.
 
 Use macro recall in Experiment Lab to give classes equal importance. For a binary target choose the business-positive class explicitly in Evaluate → Threshold Lab. A minority label need not be the positive one. Without an applied policy the second sorted class is used for binary ranking metrics. Average precision uses probability rankings where available. Compare validation precision, recall and alert volume before committing to a threshold. Class weighting can raise false alarms and shift scores away from real-world probabilities. It does not guarantee better decisions. Cost weights in Threshold Lab do not train the classifier.
 
@@ -73,35 +72,23 @@ Use macro recall in Experiment Lab to give classes equal importance. For a binar
 
 Run history keeps the last 20 entries in the current page, one per evaluation or successful CV candidate. Clear history before saving if desired. Existing downloads remain unchanged. Only the current workflow is restorable. History entries are not individual workflow backups.
 
-The file contains plain JSON (format 1, Studio 0.13.9, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.8 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
+The file contains plain JSON (format 1, Studio 0.14.0, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.9 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
 
-## Drag steps from the node library
+## Working with stages
 
-The starter pipeline already includes **Train / test split**, **ML model** and **Evaluate**. A checkmark in the left library means that step is on the canvas. Click its tile to edit it, or drag the existing canvas card to move it.
+The stage bar stays available as you work. Select any stage to revisit its settings. The order reflects how the workflow runs. On a small screen, the last stage is labelled **Evaluate**.
 
-To build those three steps yourself, save any work you need and choose **Clear**. This keeps your dataset and removes the other steps.
+1. **Load** a CSV or choose an example. Review the original columns and download the source here.
+2. In **Prepare**, check optional steps to enable them. Select a name to open the settings inline. Imputation, one-hot encoding and scaling start enabled. A disabled step keeps its settings for this dataset until you reset or replace it. Only enabled steps and applied rules travel with the project.
+3. In **Split**, choose a target and preview the train and test counts. The target is shared with **Model**. Choose regression in Model before previewing a continuous target. For clustering, Split is skipped and the whole prepared dataset is used.
+4. In **Model**, select a task and an algorithm. Compare supervised candidates in **Experiment Lab**. Applying a candidate updates the settings. Use **Run pipeline** for the final fit.
+5. In **Evaluate & Predict**, review results and open the report. Optional CV and decision thresholds take effect on the next run. Editing applied settings clears live results and predictions.
 
-1. Drag the **Train / test split** tile from the left library onto the clear canvas after Dataset.
-2. Drag **ML model** to the blue gap after the split. Choose the algorithm in the Inspector.
-3. Drag **Evaluate** after ML model. Select a target for supervised learning and choose **Run pipeline**.
-
-Blue gaps show legal positions. The pointer label names the insertion point. Drop on either half of a card to insert before or after it. Empty canvas space appends a step. Red feedback explains a rejected move. Press Escape during a drag to cancel. Each step can appear once. The order follows the pipeline rules, so some steps have only one valid position. For example, Scale features and One-hot encode can trade places, while Evaluate must follow ML model.
-
-Click a library tile or press Enter to add it in order. On a phone use **Add node**, then tap the step. Use **Earlier** or **Later** for permitted moves.
-
-## Edit a step without leaving the canvas
-
-Select a card to edit it in the Inspector. On wide screens the Inspector stays beside the canvas. At 850 pixels or narrower it sits below the canvas. Scroll either pane independently. **Done** hides the lower pane and keeps draft edits. Choose another card to reopen it. **Run pipeline** stays above both panes.
-
-- Choose **Add node** to search for a step. **Edit** marks steps already in the workflow. On larger screens you can also click or drag from the library. Studio connects each step in sequence.
-- Select **Dataset** or **ML model** to set a supervised target. If you try to run without one, Studio focuses the target field. Ordinary settings take effect immediately. Workflow changes clear live results and predictions until the next successful run.
-- **Data Cleaning** opens its rules directly. Edits remain in memory when you switch nodes or tabs. **Preview** checks the draft. **Apply rules** updates the workflow. **Cancel** restores the applied rules. A new, empty cleaning step suggests a trim rule, with zero rules applied. Resolve edited drafts before running. Saved projects, exports and comparisons use applied settings only.
-- Use **Feature Review**, **Preview split** or **Threshold Lab** for detailed evidence. Use **Back to workflow** or Escape to return. Studio asks before discarding unapplied feature or threshold choices.
-- With a keyboard, press Enter or Space on a card to focus its first control. Press Escape in the Inspector to return focus to the selected card. Use **Earlier** or **Later** to reorder movable steps. Scroll horizontally inside wide tables.
+Use Tab to reach controls, Space to toggle checkboxes and Enter to open stages. Cleaning drafts survive stage changes. Preview and apply them or cancel the draft before running. Use the up button to move a rule earlier. The order matters when one rule creates or changes a column used by another.
 
 ## Split preview and validation
 
-Select Train / test split in a supervised workflow. Choose the strategy and key. The Inspector shows the actual train and holdout counts. Choose **Preview split** for fold and class details. The preview uses rows after cleaning, optional deduplication and missing-target removal. It checks partitions, not model fit. The preview fold selector is illustrative. Match it to the desired Lab or Evaluate fold count.
+Select Split in a supervised workflow. Choose the strategy and key. The preview shows the actual train and holdout counts. Choose **Preview split** for fold and class details. The preview uses rows after cleaning, optional deduplication and missing-target removal. It checks partitions, not model fit. The preview fold selector is illustrative. Match it to the desired Lab or Evaluate fold count.
 
 - Random is the seeded default, stratified for classification.
 - Chronological accepts a source column of ISO dates or timestamps. Parse other formats in Data Cleaning first. Naive timestamps are UTC. Offsets are converted to UTC. All records on one UTC day stay together. The nearest whole-day boundary by row count reserves the latest period. Expanding validation divides sorted distinct training days into K+1 consecutive blocks, trains on all previous blocks and validates on the next one. First block is warm-up only. A customer can recur. Check label availability and overlapping outcome periods manually.
@@ -112,7 +99,7 @@ Select Train / test split in a supervised workflow. Choose the strategy and key.
 
 ## Predict and What-if
 
-1. Run a supervised workflow, then use Open Predict in Results or the Predict tab. Clustering is not supported. The local server keeps one fitted supervised pipeline and its training-domain summaries in memory. Another successful run replaces it across tabs. A clustering run clears it. A server restart or eviction of the source dataset invalidates it. Workflow edits clear the UI handle and require another run. No serialized model uploads or files are involved.
+1. Run a supervised workflow, then use Predict or score a CSV in Evaluate or the Predict tab. Clustering is not supported. The local server keeps one fitted supervised pipeline and its training-domain summaries in memory. Another successful run replaces it across tabs. A clustering run clears it. A server restart or eviction of the source dataset invalidates it. Workflow edits clear the UI handle and require another run. No serialized model uploads or files are involved.
 2. The first example is a training row. Enter a 1-based source record number and click Load for another baseline. Headers, blank lines and quoted multiline CSV fields are handled by the original CSV reader. The row number counts parsed records. Any eligible source row can be used, including held-out records. Do not use them to tune a model.
 3. Edit raw inputs, use Missing for nulls, then Predict. Reset restores the loaded row. Fields include inputs used in cleaning rules, even if only used to filter. The target is excluded. Cleaning, filters and calendar derivations run again before selecting columns. Duplicate removal is a dataset preparation step and is not applied to scoring records. Missing values require a fitted imputer when used by the model. Unseen categories are ignored by the fitted encoder and flagged. Missing and out-of-domain warnings deserve review.
 4. Compare numeric predictions or predicted classes and class probabilities. For an applied binary policy the positive class triggers at or above its cutoff, even below 50%. Otherwise the original estimator chooses the class. Percentage point differences use unrounded scores. Probabilities may be uncalibrated.
@@ -124,7 +111,7 @@ Use one local server process. No prediction row triggers fitting. Notebook expor
 ## Business Decision Threshold Lab
 
 1. Upload a binary classification CSV. For example, a retention dataset might have Churn and Stay. Choose the target and a classifier in ML model. Freeze cleaning, split and model settings before selecting the cutoff. Experiment Lab still compares models at their native prediction rules.
-2. Select Evaluate (drag it after the model if missing), then Threshold Lab. Pick the class that should trigger an alert. Compare candidate cutoffs or move the slider in 0.01 increments. An alert means P(selected class) ≥ cutoff. The curve covers all distinct validation probabilities. Scores may not be calibrated.
+2. Select Evaluate, then Threshold Lab. Pick the class that should trigger an alert. Compare candidate cutoffs or move the slider in 0.01 increments. An alert means P(selected class) ≥ cutoff. The curve covers all distinct validation probabilities. Scores may not be calibrated.
 3. Each covered row is scored once by a model that excluded its validation fold. Preprocessing fits separately within each fold. The Lab tries up to five folds, capped at the smallest training class count, reducing the count if boundaries require it. Chronological warm-up rows are excluded from threshold statistics. At least two examples of each class must remain in training and both classes must be represented in the test partition. Limit 5,000 rows and 250,000 cells.
 4. Precision is the fraction of alerts that were correct. Recall is the fraction of actual positives found. F1 balances the two. Undefined decision metrics use a dash. True positives and negatives are correct calls. A false positive is a false alarm and a false negative is a miss. Weighted cost = false alarms × FP weight + misses × FN weight. These subjective weights (0–1,000,000 each) are not monetary predictions. Only compare totals on the same cohort.
 5. Apply threshold saves the choice without scoring the test set. Run pipeline separately to refit on all training rows and evaluate once on the holdout. Do not use this result to retune. Scores from the validation data used for selection may be optimistic. Extra CV report is optional, independent of the Lab, and uses the fixed policy if set.
@@ -132,28 +119,28 @@ Use one local server process. No prediction row triggers fitting. Notebook expor
 
 ## Data Cleaning Studio
 
-1. Choose a target for supervised learning. Drag Data Cleaning to the canvas or click its library item. It snaps after Dataset and Auto EDA. Edit the rules in the Inspector. The source CSV and Data explorer stay unchanged. The header and workflow summary report source counts.
+1. Choose a supervised target if applicable. In **Prepare**, enable **Data Cleaning** and edit the rules in order. The original dataset stays unchanged.
 2. Build up to 12 ordered rules. Add or remove rules in the editor. Rules operate on earlier outputs. Trim and case operations produce text. Numeric rules stop on incompatible values. Text rules use original tokens until explicitly transformed.
 3. Keep filters combine sequentially (AND). Numeric comparisons accept finite numbers. Text equality is exact and case sensitive. Comparisons exclude missing cells, even for ≠. Keep missing and Keep non-missing handle them explicitly. Convert invalid numbers before numeric comparison. The selected target is protected, including when Lab chooses another target.
 4. Parse date accepts year-month-day, day/month/year or month/day/year. Check the format. The original input becomes ISO date text and three numeric fields are added with suffixes _year, _month and _weekday (Monday 0). Invalid dates become missing. Select Features can exclude raw dates, particularly before encoding many distinct dates. New fields are included by default only when all inputs are selected.
-5. Preview shows only this node, before deduplication, missing-target exclusion and train/test split. Affected includes dtype conversions. Source record numbers start at 1. Conversion failures count occurrences at each step. Final missing cells count remaining rows and include derived fields. Examples show up to four records per step. Editing invalidates Preview. Apply requires confirmation for dropped rows or conversion failures. Cancel discards draft edits. Remove all rules, preview and apply to bypass cleaning. Deselect derived columns before removing their rules.
+5. Preview shows only the cleaning rules, before deduplication, missing-target exclusion and train/test split. Affected includes dtype conversions. Source record numbers start at 1. Conversion failures count occurrences at each step. Final missing cells count remaining rows and include derived fields. Examples show up to four records per step. Editing invalidates Preview. Apply requires confirmation for dropped rows or conversion failures. Cancel discards draft edits. Remove all rules, preview and apply to bypass cleaning. Deselect derived columns before removing their rules.
 6. Run the pipeline or compare models after applying. Cleaning uses explicit per-row operations without fitted statistics. Imputation, encoding and scaling still fit within each training fold. After changing the cohort, the seeded split may change. Freeze rules before comparing candidates. Avoid filters based on outcomes or future information. Preview is descriptive across the input cohort. No automatic outlier thresholds, arbitrary expressions or user code.
 
 Optional: if port 8765 is in use, set VML_PORT to a free local port before starting. The server remains bound to loopback.
 
 ## Business review without code
 
-Use the starter pipeline. Drag steps onto connectors or click a library item. Earlier and Later reorder the selected step. Pick the target and algorithm in ML model. Open Experiment Lab there or from navigation. No notebook or JSON editing is needed.
+Choose a target and algorithm in Model. Open Experiment Lab from Model or the top navigation.
 
-- Add Select Features after row cleanup and before imputation. Open Feature Review from its inspector or from supervised Results. The review uses only the current training partition, including currently excluded inputs for reselection. Checked means keep. Confirm Apply to update the node. To restore inputs, reopen, Select all and Apply. The ordinary inspector checkboxes still edit directly.
+- Enable **Select features** in Prepare. Open **Feature Review** there or from supervised results. It uses the training partition and includes excluded inputs for reselection. Check the inputs you want and confirm Apply. The ordinary checkboxes in Prepare update the selection directly.
 - Flags include constant/all-null fields, missingness ≥40%, possible identifiers (≥95% unique with name, text or ordered integer hints), identical columns, and strongest absolute Pearson correlation ≥0.95 on up to 2,000 seeded training rows with at least eight pairs. Exact target matches, outcome-like names or near-perfect regression target correlation warrant checking availability at prediction time. Flags can miss leakage or flag useful fields. Compare alternatives with training CV.
 - Macro precision and recall give each class equal weight. Weighted summaries use class support. Undefined precision/recall is zero. Results show class counts and the confusion matrix (actual rows, predicted columns). For binary AUC, the second sorted string label is positive unless a policy overrides it. Use the per-class row for the business outcome of interest.
 - Permutation importance averages three shuffles on the holdout (up to 40 features and 20,000 rows). A negative value means better performance after shuffling. Correlated features can mask one another. This describes the fitted model, not causality or a rule for removing variables.
 
 ## Experiment Lab
 
-1. Start with Iris or upload a CSV. In Workflow, keep a model and Train/Test Split. Choose the task and target in Experiment Lab. Clustering remains in Workflow.
-2. Pick 1–5 algorithms, 2–5 folds and one preset or a small search. Presets are fixed in experiment.py, independent of inspector hyperparameters. Linear regression and Gaussian NB have one configuration. Compare models runs at most 50 fits. The inspector still shows your current pipeline.
+1. Load a CSV or example and choose a supervised task and target. Clustering is available in Model.
+2. Pick 1–5 algorithms, 2–5 folds and one preset or a small search. Presets are fixed in experiment.py, independent of Model settings. Linear regression and Gaussian NB have one configuration. Compare models runs at most 50 fits. The inspector still shows your current pipeline.
 3. Rank by mean accuracy, weighted F1, macro precision or macro recall (higher), or RMSE or MAE (lower), with a second metric for context. SD is population SD across validation folds. Equal means retain request order. Fit time sums preprocessing and estimator fits across folds. It varies by hardware. Depth 0 means unlimited for forests and trees.
 4. Export JSON before editing or applying. It records the original workflow, Lab target, dataset fingerprint, sklearn version, split seed, settings, failures and fold scores. Keep the same CSV, row order, software and settings to repeat. No raw rows are embedded.
 5. Apply replaces the model configuration and sets the target, clearing the comparison. Run pipeline separately for final metrics and export the notebook for that workflow. Do not tune against the holdout.
@@ -179,9 +166,18 @@ node --check static/app.js
 node --check static/dataset.js
 node --check static/lab.js
 node --check static/workspace.js
-node --check static/placement.js
+node --check static/cleaner.js
 ```
-Install `httpx` for FastAPI TestClient. For the optional browser checks, install `playwright` and run `python -m playwright install chromium`. Start `python run.py` and run `python tests/browser_import.py`, `python tests/browser_recommendation.py`, `python tests/browser_nodes.py` and `python tests/browser_drag.py` sequentially in a second terminal. A single server shares one training and scoring lock. Set `SCREENSHOTS` to an existing directory to capture the walkthrough. To use an existing Chromium binary, set `CHROMIUM` to its path. Set `VML_PORT` in both terminals if you change the default port.
+Install `httpx` for FastAPI TestClient. For optional browser checks, install `playwright` and run `python -m playwright install chromium`. Start `python run.py` and run these sequentially in a second terminal.
+
+```sh
+python tests/browser_import.py
+python tests/browser_stages.py
+python tests/browser_tasks.py
+python tests/browser_recommendation.py
+```
+
+Set `CHROMIUM` to an existing browser executable or `SCREENSHOTS` to an existing capture directory as needed. Set `VML_PORT` in both terminals to change ports. For the optional legacy round trip, export a synthetic project using v0.13.9 with the fixture in `tests/test_projects.py` (`Projects.setUp` and `save`). Set `LEGACY_PROJECT` to its JSON file and `LEGACY_CSV` to the exact matching CSV before running `browser_tasks.py`.
 
 ## Version history
 
@@ -189,7 +185,7 @@ See [the changelog](VERSIONS.md) and [test results](TEST-RESULTS.md).
 
 ## Feature stability
 
-Run a supervised model, choose Results → Feature stability and supply a separate, later cohort (UTF-8 CSV, 2 MiB, 5,000 rows, 250,000 cells). Check the dates and independence yourself. Only aggregate comparisons return. The recent file is not saved. Keep column names, units, types and label conventions consistent. Cleaning and optional deduplication precede comparison. No new fitting. A missing cleaning input may block the entire review.
+Run a supervised model, choose Evaluate → Feature stability and supply a separate, later cohort (UTF-8 CSV, 2 MiB, 5,000 rows, 250,000 cells). Check the dates and independence yourself. Only aggregate comparisons return. The recent file is not saved. Keep column names, units, types and label conventions consistent. Cleaning and optional deduplication precede comparison. No new fitting. A missing cleaning input may block the entire review.
 
 Training versus recent observed values use the maximum absolute empirical CDF gap (numeric KS) or half the sum of absolute category share differences (total variation). Both range from 0 to 1 and require 30 observed values per side. Missing change is in percentage points. Review cutoffs are heuristic, not significance tests. Rare categories and small cohorts can inflate shifts.
 
@@ -197,17 +193,17 @@ For comparable performance require complete valid labels, all trained classes an
 
 ## Contextual help
 
-Choose Help for the current workspace or use an i button in Inspector, Experiment Lab or Feature stability. Tab to the button and press Enter. Change Topic to explore examples and common mistakes. Escape returns to the app. All content is static and local.
+Choose Help for the current workspace or use an i button in the stage settings, Experiment Lab or Feature stability. Tab to the button and press Enter. Change Topic to explore examples and common mistakes. Escape returns to the app. All content is static and local.
 
 ### Export for AI Review
 
-After running the pipeline, choose **Results → Export for AI Review**. The download uses the matching completed run and optional stability aggregates. No AI service receives the file. Field and class aliases replace names and labels. Add an optional business goal yourself before sharing. Uploaded CSV provenance is unknown. Review small cohort counts for privacy and confirm the meaning of the positive class. Use training CV for selection and reserve holdout results for evaluation.
+After running the pipeline, choose **Evaluate → Export for AI Review**. The download uses the matching completed run and optional stability aggregates. No AI service receives the file. Field and class aliases replace names and labels. Add an optional business goal yourself before sharing. Uploaded CSV provenance is unknown. Review small cohort counts for privacy and confirm the meaning of the positive class. Use training CV for selection and reserve holdout results for evaluation.
 
 ### CSV integrity · v0.13.3
 
-An empty cell (including a quoted empty field) is missing. A completely blank physical line outside quotes is skipped. Spaces, NA and NULL are literal. The original upload is available under Data explorer → Download source CSV. Files stay in the local four-dataset memory cache.
+An empty cell (including a quoted empty field) is missing. A completely blank physical line outside quotes is skipped. Spaces, NA and NULL are literal. The original upload is available under Load → Download source CSV. Files stay in the local four-dataset memory cache.
 
-1. Check Data explorer. Straightforward numeric columns and text columns still work without a rule. Mixed numeric/text values, numeric codes with padding, precision risks, empty columns and alternate spellings of one number can trigger a type check before fitting. EDA examines the entire source for these issues. A warning is a request to check the field definition, independent of model scores.
+1. Check Load. Straightforward numeric columns and text columns still work without a rule. Mixed numeric/text values, numeric codes with padding, precision risks, empty columns and alternate spellings of one number can trigger a type check before fitting. EDA examines the entire source for these issues. A warning is a request to check the field definition, independent of model scores.
 2. Add Data Cleaning. For each flagged model input use **To text** for codes (keeps 001 distinct from 1), **To number** for measurements (9 and 9.0 are equal), or Parse date for supported dates. Exclude irrelevant IDs using Select features. If needed apply **Text token → missing** first, then set the type. Only an exact match counts. Review new missing cells and dropped rows before applying. Explicit numeric conversion can merge codes. Nonzero underflow is rejected. Use Trim spaces on a padded group key only if grouping those codes together is correct.
 3. Run the workflow. Empty targets are excluded and counted. Classification labels use original spellings. Learned preprocessing fits on training partitions. The same choices govern comparison, thresholds, batch and monitoring. Review input types in the report. Use the exact original CSV for the exported notebook. Re-upload and run again for a changed source. If a code was formatted as an ordinary number throughout, explicitly choose text before fitting.
 

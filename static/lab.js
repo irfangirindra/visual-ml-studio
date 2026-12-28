@@ -28,7 +28,7 @@ function openLab(){
  <label>Rank by<select id="rankby" aria-describedby="metricGoal"></select></label><label>CV folds<select id="folds"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
  <label>Search<select id="searchmode"><option value="one">Single preset</option><option value="two">Up to 2 per model</option></select></label>
  </div><p id="metricGoal"></p><div id="choices"></div>
- <small>${weightedLab()?'Balanced weights · Compatible classifiers only':'Choose up to 5 models · Clustering stays in Workflow'}</small></div>
+ <small>${weightedLab()?'Balanced weights · Compatible classifiers only':'Choose up to 5 models · Choose clustering in Model'}</small></div>
  <div id="labstate" role="status"></div><div id="board"></div>`;
  if(nodes.some(n=>n.type==='balance'))$('labtask').querySelector('[value=regression]').disabled=true;
  $('labtarget').value=target;
@@ -119,7 +119,7 @@ function showRanks(d){
   if(busy||experiment!==d||snapshot!==JSON.stringify(cfg()))return;
   const r=d.candidates[Number(b.dataset.apply)],m=nodes.find(n=>n.type==='model');
   m.params={...mk('model').params,algorithm:r.algorithm,...r.params};
-  target=d.target;selected=m.id;tabs('workflow');changed();visitInspector(true);
+  target=d.target;goStage('model');changed();visitInspector(true);
   status('Applied '+r.label+' · Run pipeline to evaluate');
  });
 }

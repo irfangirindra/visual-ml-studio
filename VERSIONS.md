@@ -1,3 +1,10 @@
+## v0.14.0 — Fixed workflow stages
+
+- Move directly between Load, Prepare, Split, Model and Evaluate & Predict. Checklist settings open in place. Dragging is reserved for importing files.
+- Preview supervised splits inline. Clustering skips the holdout. The Model stage groups task, target, algorithm, parameters, class weights and Experiment Lab.
+- Preserve cleaning drafts across stage changes. Move a rule earlier, preview its effect and apply or cancel. Reset settings without losing the dataset.
+- Keep model fitting, training-only preprocessing, project fingerprints and export formats unchanged. Projects from v0.13.9 can reopen with matching data.
+
 ## v0.13.9 — Drag workflow steps from the library
 
 - Added grab handles and checkmarks for steps already on the canvas. The library fits the three supervised workflow steps at 1440 × 900.

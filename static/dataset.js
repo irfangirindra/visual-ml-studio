@@ -17,16 +17,14 @@ function chooseCSV() {
 
 function activate(data) {
  resetWorkspace();
- tabs('workflow');
+ tabs('data');
  dataset = data;
  target = data?.target || '';
  result = null;
  resetProject();
- $('result-tag').textContent = '—';
  $('result').innerHTML = emptyResults;
- for (const id of ['eda','lab','splitView','threshold','review']) $(id).replaceChildren();
- $('search').value = '';
- renderPalette();
+ for (const id of ['eda','lab','threshold','review']) $(id).replaceChildren();
+
  document.body.classList.toggle('blank', !data);
  notice();
  if (!data) {
@@ -35,14 +33,14 @@ function activate(data) {
   reportId = null;
   invalidatePrediction();
   resetLab();
-  for (const id of ['flow','inspect','overview']) $(id).replaceChildren();
+  renderStage();
   renderOverview();
   $('browse').focus();
   return;
  }
  starter();
  renderEDA();
- status(data.profile.protected?.length ? 'Possible identifiers kept as text · Review Data explorer' : 'Dataset loaded · Auto EDA complete');
+ status(data.profile.protected?.length ? 'Possible identifiers kept as text · Review Load' : 'Dataset loaded · Source profile ready');
  $('dataset-name').focus();
 }
 
@@ -106,7 +104,7 @@ $('sample').onchange = event => {
  example(kind);
 };
 
-// Capture file drops before canvas nodes handle their own text payloads.
+// Only CSV data uses file drops.
 for (const type of ['dragover','dragleave','drop']) {
  window.addEventListener(type, event => {
   if (!event.dataTransfer.types.includes('Files')) return;

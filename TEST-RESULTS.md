@@ -1,3 +1,25 @@
+# v0.14.0 — Fixed stages
+
+Tested tracked source in a clean directory, served on loopback by `python run.py`. Used generated CSVs and the bundled examples. No private datasets, external model calls or deployment.
+
+## Regression checks
+
+- **Pass** — 71 Python unittest cases. Coverage includes chronological boundaries, group separation, identical training folds, training-only transformations, holdout independence, matching upload bytes, notebook replay and recommendation edge cases. All static JavaScript files passed Node syntax checks.
+- **Pass** — Chromium 156.0.8078.79 on Linux. Import and recommendation walkthroughs at 1440 and 390 px covered empty startup, explicit examples, replacement, cancellation, bad and repeated CSVs, project verification, training, recommendation export and Apply followed by a separate run.
+- **Pass** — Stage walkthrough at 1440 × 900, 820 × 900 and 390 × 844. Checked missing-target recovery, data review, keyboard and touch controls, optional steps, settings retention, rule order, preview, draft protection, Apply and Cancel, split counts, class weights, training, batch scoring, report, notebook and Markdown downloads, Help and resetting settings.
+- **Pass** — Regression with Ridge and a grouped holdout, chronological preview, recent-cohort stability, K-means with Split skipped, and switching back to the saved group split. A project exported with the v0.13.9 Project test fixture at d475a4c restored with the original synthetic CSV. Verified its logistic model and target, applied a threshold and ran classification.
+
+## Interface review
+
+Applied the relevant layout, accessibility and mobile checks from the [anti-slop reference](https://github.com/miqdadbadjuber/anti-slop). The source was read as Markdown only. The product direction is in DESIGN.md.
+
+- **Fail, then pass** — The phone example selector clipped its label. Shortened it to “Examples” and checked the rendered control. Repeated cleaning headings were removed. Controls now show the count once and explain rule order below.
+- **Fail, then pass** — Preparation checkbox hit areas were 19 px. The associated labels measured 44 × 44 CSS px on the phone. Wide tables initially lacked a scroll cue. They now show one only on overflow and can receive keyboard focus.
+- **Pass** — Chromium and Playwright WebKit 26.5 visited all stages with keyboard input at widths 1440, 820, 390 and 320. No horizontal page, stage navigation or main pane overflow in these checks. At 390 px both engines identified three horizontally scrollable tables on Iris. Both completed an Iris run.
+- **Pass** — Reviewed actual desktop, tablet and phone captures. The existing root palette and font declarations match v0.13.9. No new CSS hex colors. Selected contrast checks on white measured 16.83:1 for main text, 5.57:1 for active blue, 4.70:1 for the focus ring and 3.79:1 for the field border. These are spot checks.
+
+Physical phones, macOS Safari, hardware keyboards and screen readers were not tested. Browser emulation cannot confirm native keyboard behavior. Firefox and the Windows launcher were not exercised for this release. No claim of full accessibility conformance.
+
 # v0.13.9 — Dragging workflow tiles
 
 Linux Chromium against the FastAPI entry point (`python run.py`). The new walkthrough uses 120 synthetic CSV rows. In 0.13.8 at 1440 × 900 the split, model and evaluation tiles started at y=883, 1038 and 943. Dropping another split on the starter pipeline selected the existing card. Moving Evaluate before ML model succeeded until Run rejected the order.

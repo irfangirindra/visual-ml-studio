@@ -499,7 +499,7 @@ def run_pipeline(df, nodes, target=None, *, training_partition=False, fitted=Non
     decision=None if training_partition else cfg.get('evaluate',{}).get('decision')
     if decision is not None and task!='classification':
         raise ValueError('Clear the binary threshold before changing task.')
-    if not task: raise ValueError('Choose a model in the inspector.')
+    if not task: raise ValueError('Choose an algorithm in Model.')
     if 'drop_duplicates' in cfg: df=df.drop_duplicates()
     before_target=len(df)
     if task!='clustering':
@@ -532,8 +532,8 @@ def run_pipeline(df, nodes, target=None, *, training_partition=False, fitted=Non
     X=df[features].copy(); ncols=list(X.select_dtypes(include=np.number).columns); ccols=[c for c in features if c not in ncols]
     if ncols: X=X.astype({c:float for c in ncols})
     for c in ccols: X[c]=X[c].map(lambda v: str(v) if pd.notna(v) else np.nan)
-    if ccols and 'encode' not in cfg: raise ValueError('Categorical features require an Encode node, or remove these columns.')
-    if X.isna().any().any() and 'impute' not in cfg: raise ValueError('Missing input values require an Impute node.')
+    if ccols and 'encode' not in cfg: raise ValueError('In Prepare, enable One-hot encode or exclude the categorical columns.')
+    if X.isna().any().any() and 'impute' not in cfg: raise ValueError('In Prepare, enable Impute nulls or remove missing inputs.')
     if ccols and sum(X[c].nunique() for c in ccols)>500: raise ValueError('Too many categorical levels (limit 500). Remove ID-like columns before encoding.')
     transformers=[]
     if ncols:
