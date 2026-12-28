@@ -1,3 +1,11 @@
+## v0.13.8 — Edit steps on the canvas
+
+- Keep Run visible while the canvas and Inspector scroll independently. Use a lower Inspector on narrow screens and a searchable Add node dialog.
+- Open cleaning rules directly, retain drafts across navigation and require a fresh preview before applying edited rules. Cancel leaves the applied pipeline and its results intact.
+- Show actual split counts beside settings. Keep detailed evidence in dedicated views and restore the selected card on return.
+- Focus the target for a missing-target error. Escape returns from editing to the selected node. Clear outdated live results on workflow changes.
+- Continue validating exact CSV bytes for v0.13.7 projects.
+
 ## v0.13.7 — Model recommendation in Experiment Lab
 
 - Choose a ranking metric with a short explanation of the goal. Compare the top two candidates by training CV mean, fold SD, fit time and paired fold results.

@@ -65,7 +65,7 @@ def smoke(browser, width, height):
     assert prior == page.evaluate('[dataset.id,reportId,predictionHandle,result,runLog]')
     expect(loc('#reportBtn')).to_be_enabled()
     loc('#reportBtn').click()
-    loc('dialog button').first.click()
+    loc('dialog[open] button').first.click()
     loc('[data-tab=project]').click()
     with page.expect_download() as saved:
         loc('#saveProject').click()

@@ -294,8 +294,8 @@ tr:nth-child(even) td{background:#fafafc}
 #review td:nth-child(2){font-weight:600}
 #review input{width:16px;height:16px}
 #review .btn.primary{margin-top:12px}
-#cleaner small,#changes,#cleaner p{font-size:12px;line-height:1.55;color:var(--muted)}
-#cleaner h3,#changes b{color:var(--text)}
+#ruleEditor small,#changes,#ruleEditor p{font-size:12px;line-height:1.55;color:var(--muted)}
+#ruleEditor h3,#changes b{color:var(--text)}
 .rule,.rulebar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .rule{padding:11px 12px;background:var(--panel);border:1px solid var(--stroke);border-radius:12px;margin-bottom:7px}
 .rule b{font-size:12px;color:var(--muted);width:18px}
@@ -307,21 +307,9 @@ tr:nth-child(even) td{background:#fafafc}
 #changes td{white-space:pre;max-width:300px;overflow:auto}
 #changes .metric{padding:11px}
 #changes .metric b{font-size:20px}
-#applied{overflow-wrap:anywhere}
 @media(max-width:760px){.rule select[data-rule=column]{flex-basis:100%}.rule button{min-height:36px}.rulebar .btn{padding:10px}}
 #changes .warning{background:#fff6df;color:#714f15}
-#cleaner .rule:focus-within{border-color:#82b6ef}
-@media(max-width:550px){
- .workspace:has(#cleaner:not(.hidden)) .palette{display:none}
- #cleaner .rule select,#cleaner .rule input{font-size:16px;min-height:40px}
- #cleaner .rulebar{position:sticky;top:79px;background:white;padding:8px 0;z-index:2}
- #cleaner .rulebar .btn{padding:10px 9px}
-}
-@media(max-width:550px){
- #cleaner .rule select[data-rule=op]{flex:1 1 72%}
- #cleaner .rule select[data-rule=column]{flex:1 1 80%}
- #cleaner .rule select[data-rule=format]{flex-basis:70%}
-}
+#ruleEditor .rule:focus-within{border-color:#82b6ef}
 .policyBox{margin:18px 0;padding-block:16px;border-block:1px solid var(--stroke)}
 .policyBox .btn{margin:4px 4px 0 0}
 .policyBox p,#threshold p,#threshold small,#tradeStats{font-size:12px;line-height:1.5;color:var(--muted)}
@@ -488,4 +476,98 @@ body.dropping:not(.blank)::after{content:'Drop a CSV to replace the dataset';pos
 @media(max-width:660px){
  #recommendation{scroll-margin-top:100px}
  #recommendation .compactHint{display:inline}
+}
+
+/* Workflow panes share the remaining viewport. Evidence views use the full page. */
+.workspace:has(#workflow.hidden){display:block;max-width:1280px;margin:auto}
+.workspace:has(#workflow.hidden) :is(.inspector,.palette){display:none}
+.workspace:has(#workflow:not(.hidden)){
+ height:calc(100dvh - var(--chrome-height,96px));min-height:240px;
+ grid-template-rows:minmax(0,1fr);overflow:hidden;
+}
+.workspace:has(#workflow:not(.hidden))>:is(.main,.inspector,.palette){
+ min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:8px;
+}
+.palette>*{flex-shrink:0}
+.inspector .side-head{display:flex;justify-content:space-between;align-items:center;padding-block:16px 6px}
+.inspector .side-head h2{margin:0}
+#closeInspector{display:none}
+.node,#status,#inspect{scroll-margin:6px}
+#ruleEditor{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#ruleEditor .rule{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px;gap:6px}
+#ruleEditor .rule b{grid-row:1;align-self:center}
+#ruleEditor .rule button{grid-area:1/2}
+#ruleEditor .rule :is(select,input){grid-column:1/-1;width:100%}
+#ruleEditor .rulebar{gap:5px;margin:8px 0;position:sticky;top:0;background:white;z-index:1;padding:6px 0}
+#ruleEditor .btn{padding:7px 9px}
+#changes .summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#changes .metric{min-width:0;padding:8px}
+#changes .metric b{font-size:15px}
+#changes .result-section{padding:8px}
+#changes .table-wrap{max-width:100%;overflow:auto}
+#draftState{margin:10px 0;color:#455566}
+.targetError{display:block;color:#ae241e;margin-top:6px}
+#picker{width:min(390px,92vw);border:1px solid var(--stroke);border-radius:16px;padding:18px;max-height:78dvh}
+#picker::backdrop{background:#10172244}
+#picker .search{margin:0 0 12px;width:100%}
+#pickerList{overflow:auto;max-height:50dvh}
+#pickerList button{width:100%;justify-content:space-between;margin:0;font-size:14px;padding:11px}
+#pickerList small{color:#0066cc}
+@media(min-width:1160px){
+ .workspace{grid-template-columns:218px minmax(0,1fr) 324px}
+}
+@media(max-width:850px){
+ .workspace:has(#workflow:not(.hidden)){grid-template-rows:minmax(0,1fr) minmax(0,46%);display:grid}
+ .editor-closed .workspace:has(#workflow:not(.hidden)){grid-template-rows:minmax(0,1fr)}
+ .editor-closed .inspector{display:none}
+ .workspace .inspector{grid-column:2;grid-row:2;border-top:1px solid #c3cedd}
+ .inspector .side-head{position:sticky;top:0;background:white;z-index:3;padding:8px 16px;border-bottom:1px solid var(--stroke)}
+ .inspector .side-head h2{font-size:14px}
+ #closeInspector{display:inline-flex}
+ #ruleEditor .rulebar{top:46px}
+ .inspector :is(input,select,button){scroll-margin-top:52px}
+ #workflow{padding:12px}
+ #workflow .canvas-toolbar{margin-bottom:8px}
+ .step-title small,.canvas-note,.canvas-label{display:none}
+ .canvas{padding:14px 12px}
+ .canvas-tools{flex-wrap:wrap;gap:4px}
+ .canvas-tools button{padding-inline:9px}
+ #workflow .node{min-height:88px;padding:9px}
+ .flow{row-gap:12px}
+}
+@media(max-width:550px){
+ .workspace:has(#workflow:not(.hidden)){grid-template-columns:minmax(0,1fr)}
+ .workspace .palette,.step-title{display:none}
+ .workspace .inspector{grid-column:1}
+ #workflow .canvas-toolbar{justify-content:center}
+ .canvas-tools{width:100%;justify-content:space-between}
+ .canvas-tools button{font-size:12px}
+ #workflow .flow{gap:0}
+ #workflow .node{min-height:64px;width:100%;padding:10px 34px 10px 48px}
+ #workflow .node-top{position:absolute;left:10px;top:16px}
+ .node-label{display:none}
+ #workflow .node strong{margin:0}
+ #workflow .connector{height:22px}
+ .inspector select,.inspector input,#picker .search{font-size:16px}
+}
+.blank .workspace{display:none!important}
+@media(max-width:550px){
+ #workflow .flow{flex-direction:column;flex-wrap:nowrap}
+ #workflow .node .pic{position:static}
+ #workflow .connector{width:38px}
+ #workflow .connector::before{inset:3px auto auto 18px;width:2px;height:11px;border:none;transform:none}
+ #workflow .connector::after{inset:12px auto auto 13px;border:6px solid transparent;border-top:7px solid currentColor;border-bottom:0;transform:none}
+}
+#partitionCounts{font-size:13px;color:#004b96;margin:6px 0 14px;overflow-wrap:anywhere}
+#ruleEditor .rule{grid-template-columns:auto minmax(0,1fr) auto}
+#ruleEditor .rule select[data-rule=column]{grid-column:2;grid-row:1}
+#ruleEditor .rule button{grid-area:1/3}
+#ruleEditor .rule b{width:auto}
+@media(max-width:850px){
+ .inspector .node-header{margin-bottom:7px}
+ .inspector .node-header small{display:none}
+ #ruleEditor .rulebar{margin-block:4px}
+ #ruleEditor .rule{padding:7px}
+ #draftState{margin:5px 0}
+ #ruleEditor .rule :is(select,input){font-size:16px}
 }

@@ -1,3 +1,29 @@
+# v0.13.8 — Node editing walkthrough
+
+71 backend tests passed on Linux with Python 3.12. Chromium ran against the FastAPI entry point (`python run.py`). Inputs were synthetic or bundled samples. The import and Lab checks passed at 1440 × 900 and 390 × 844. The node walkthrough passed at those sizes and 820 × 900, with touch emulation for tablet and phone. No physical touch device, native macOS, Windows, Safari or screen reader testing.
+
+## Repeat the v0.13.7 review
+
+Run the three browser scripts described in README. Use a separate server per concurrent script or run them sequentially. An overlapping run on a shared server hit the expected training lock (HTTP 409). The isolated scoring test passed.
+
+Use the 120-row visits fixture in tests/browser_nodes.py. Count one action per click, tap or completed selection. Exclude file import, the deliberate missing-target error, scrolling, downloads and follow-up checks. This is a scripted comparison, not a timing study.
+
+| Task | 0.13.7 desktop / phone | 0.13.8 desktop / phone |
+|---|---|---|
+| Dataset → renewed → View dataset → Workflow | 4 / 4 | 4 / 4 |
+| Add Select features → exclude noise → Feature Review → Back | 4 / 4 | 4 / 5 |
+| Add Data Cleaning → preview default trim → apply | 4 / 4 | 3 / 4 |
+| Choose ML model → Logistic Regression | 2 / 2 | 2 / 2 |
+| Train / test split → Preview split → Back | 3 / 3 | 3 / 3 |
+| Dataset → ML model → Run pipeline | 3 / 3 | 3 / 3 |
+| Total with all detailed views | 20 / 20 | 19 / 21 |
+
+The phone picker adds one tap per new node and frees space for the canvas. If only the split counts are needed, the Inspector now shows 96 training and 24 held-out rows directly. Skipping the optional preview and return gives 17 desktop or 19 phone actions. The full walkthrough still exercises that preview.
+
+In 0.13.7, Dataset at 820 px left settings below the screen. At 390 px, selecting Dataset moved the page 1,818 px and Run ended up 1,834 px above the viewport after switching to ML model. In 0.13.8 the target and algorithm were visible after selection. The page stayed at scrollY 0 with Run visible at the workflow checkpoints. Individual panes still scroll. Feature Review returned to the selected card and preserved the canvas offset.
+
+Additional checks cover 540, 550, 760, 761, 850 and 851 px, keyboard focus, drag insertion, picker search, cleaning drafts across navigation, preview invalidation, Cancel, Apply, stale result removal, Feature Review confirmation, source replacement, project restore, Lab recommendation and JSON, batch CSV scoring, notebook, Markdown and HTML report downloads.
+
 # v0.13.7 — Experiment Lab recommendation
 
 71 unit and integration tests passed on Linux with Python 3.12. Synthetic checks covered six ranking metrics, all 14 supervised algorithms, missing inputs, tied and single candidates, partial and complete failure, unavailable metadata and both sides of the alternative thresholds. Changing only held-out feature values left fold scores and selection unchanged in the test fixture.

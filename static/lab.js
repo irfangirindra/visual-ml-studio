@@ -119,7 +119,7 @@ function showRanks(d){
   if(busy||experiment!==d||snapshot!==JSON.stringify(cfg()))return;
   const r=d.candidates[Number(b.dataset.apply)],m=nodes.find(n=>n.type==='model');
   m.params={...mk('model').params,algorithm:r.algorithm,...r.params};
-  target=d.target;selected=m.id;tabs('workflow');changed();
+  target=d.target;selected=m.id;tabs('workflow');changed();visitInspector(true);
   status('Applied '+r.label+' · Run pipeline to evaluate');
  });
 }

@@ -16,6 +16,7 @@ function chooseCSV() {
 }
 
 function activate(data) {
+ resetWorkspace();
  tabs('workflow');
  dataset = data;
  target = data?.target || '';
@@ -23,7 +24,7 @@ function activate(data) {
  resetProject();
  $('result-tag').textContent = '—';
  $('result').innerHTML = emptyResults;
- for (const id of ['eda','lab','splitView','threshold','review','cleaner']) $(id).replaceChildren();
+ for (const id of ['eda','lab','splitView','threshold','review']) $(id).replaceChildren();
  $('search').value = '';
  renderPalette();
  document.body.classList.toggle('blank', !data);
@@ -46,7 +47,7 @@ function activate(data) {
 }
 
 function canReplace(action) {
- return !dataset || confirm(action + ' This clears the workflow, history and results for ' + dataset.name + '. Save your project first if needed.');
+ return !dataset || confirm(action + ' This clears the workflow, drafts, history and results for ' + dataset.name + '. Save your project first if needed.');
 }
 
 async function loadData(path, name, body) {

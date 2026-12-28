@@ -8,27 +8,32 @@ function inputFields(){
  return dataset?available(nodes.find(n=>n.type==='cleaner')?.params.rules||[]).filter(c=>c!==splitKey()).map(name=>({name})):[]
 }
 function openCleaner(node){
- const pane=$('cleaner'), draft=structuredClone(node.params.rules);
- tabs('cleaner');
+ const pane=$('ruleEditor');
+ // Drafts live only on the UI node. cfg() serializes applied params only.
+ const draft=structuredClone(node.draft??node.params.rules);
  const add=()=>draft.push({column:available(draft)[0]||'',op:'trim'});
- if(!draft.length)add();
- pane.innerHTML=`<div class="labhead"><div><h2>Data Cleaning</h2><small>Draft · Before split · Source unchanged</small></div>
- <button class="btn" id="cancelClean">Cancel</button></div>
+ if(!node.draft&&!draft.length)add();
+ pane.innerHTML=`<p id="draftState" role="status"></p>
  <div id="rules"></div>
  <div class="rulebar"><button class="btn" id="addRule">+ Add rule</button>
  <button class="btn" id="preview">Preview</button>
- <button class="btn primary" id="applyClean" disabled>Apply rules</button></div>
+ <button class="btn primary" id="applyClean" disabled>Apply rules</button><button class="btn" id="cancelClean">Cancel</button></div>
  <div id="changes" role="status"></div>`;
  let revision=0, report=null;
- function invalidate(){
+ function invalidate(edit=true){
+  if(edit)node.draft=draft;
+  const count=node.params.rules.length;
+  $('draftState').textContent=(node.draft?'Draft · ':'' )+count+' applied · Source unchanged';
+  const label=$('flow').querySelector('.selected small');
+  if(label)label.textContent=label.title=descriptor(node);
   revision++;report=null;$('applyClean').disabled=true;
   $('changes').textContent='Preview the draft before applying. Filters keep matching rows only.'
  }
  function selectRule(key,opts,value){
   return '<select aria-label="'+key+'" data-rule="'+key+'">'+Object.entries(opts).map(([k,label])=>'<option value="'+esc(k)+'" '+(k===value?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'
  }
- function draw(){
-  invalidate();
+ function draw(edit=true){
+  invalidate(edit);
   $('rules').innerHTML=draft.map((r,i)=>{
    const names=available(draft.slice(0,i)), eq=['eq','ne'].includes(r.op);
    const compare=eq||['gt','ge','lt','le'].includes(r.op);
@@ -41,24 +46,26 @@ function openCleaner(node){
     <button class="btn" title="Remove rule" aria-label="Remove rule ${i+1}">×</button></div>`
   }).join('');
   $('addRule').disabled=draft.length>=12;
-  $('configure').disabled=true;
   pane.querySelectorAll('.rule').forEach((row,i)=>{
-   row.querySelector('button').onclick=()=>{draft.splice(i,1);draw()};
+   row.querySelector('button').onclick=()=>{draft.splice(i,1);draw();($('rules').querySelector('select')||$('addRule')).focus()};
    row.querySelectorAll('select,input').forEach(el=>{
     const key=el.dataset.rule;
     if(key==='value')el.oninput=()=>{draft[i].value=el.value;invalidate()};
     else el.onchange=()=>{
      if(key==='op')draft[i]={column:draft[i].column,op:el.value,format:'%Y-%m-%d',kind:'number',value:''};
      else draft[i][key]=el.value;
-     draw()
+     draw();
+     $('rules').children[i].querySelector('[data-rule="'+key+'"]').focus()
     }
    })
   })
  }
- $('addRule').onclick=()=>{add();draw()};
- $('cancelClean').onclick=()=>{tabs('workflow');renderInspector()};
+ $('addRule').onclick=()=>{add();draw();$('rules').lastElementChild.querySelector('select').focus()};
+ $('cancelClean').onclick=()=>{
+  delete node.draft;render();editor.scrollTop=0;focusCard();
+ };
  $('preview').onclick=async()=>{
-  invalidate();
+  invalidate(false);
   const token=revision, area=$('changes');
   area.textContent='Checking data…';
   try{
@@ -76,16 +83,25 @@ function openCleaner(node){
     ${x.added.length?'<p>Original date becomes ISO text. Added year, month and weekday (Monday = 0). Use Select Features to exclude raw dates.</p>':''}
     ${table(['Row','Before','After',...x.added],x.examples.map(row=>row.map((v,i)=>i>0&&typeof v==='string'&&v.trim()!==v?JSON.stringify(v):v)))}</section>`).join('');
    $('applyClean').disabled=!d.after;
-  }catch(e){if(token===revision)area.textContent=e.message}
+   const bar=pane.querySelector('.rulebar');
+   const head=compact.matches?editor.querySelector('.side-head').offsetHeight:0;
+   const offset=area.getBoundingClientRect().top-editor.getBoundingClientRect().top;
+   if(area.getBoundingClientRect().bottom>editor.getBoundingClientRect().bottom){
+    editor.scrollTop+=offset-head-bar.offsetHeight-6;
+   }
+  }catch(e){if(token===revision&&area.isConnected){
+    area.textContent=e.message;area.scrollIntoView({block:'nearest'});
+   }}
  };
  $('applyClean').onclick=()=>{
-  if(!report)return;
+  if(!report||!pane.isConnected||!nodes.includes(node))return;
   if(busy)return alert('Wait for training to finish before applying changes.');
   const stale=nodes.find(n=>n.type==='select_features')?.params.columns.filter(c=>!report.columns.includes(c));
   if(stale?.length)return alert('Deselect these derived fields first: '+stale.join(', '));
   const lost=report.before-report.after, invalid=report.steps.reduce((sum,x)=>sum+x.invalid,0);
   if((lost||invalid)&&!confirm('Apply to this workflow? '+lost+' rows removed, '+invalid+' values converted to missing. Source unchanged.'))return;
-  node.params.rules=structuredClone(draft);changed()
+  delete node.draft;
+  node.params.rules=structuredClone(draft);changed();focusCard();editor.scrollTop=0;
  };
- draw()
+ draw(false)
 }

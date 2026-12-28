@@ -11,7 +11,7 @@ from mlcore import read_source,profile,run_pipeline,MODELS,LABELS
 from threshold import guard,validate
 
 ROOT=Path(__file__).resolve().parent
-app=FastAPI(title='Visual ML Studio',version='0.13.7',docs_url=None,redoc_url=None)
+app=FastAPI(title='Visual ML Studio',version='0.13.8',docs_url=None,redoc_url=None)
 app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
 datasets=OrderedDict()
 source_csv={}

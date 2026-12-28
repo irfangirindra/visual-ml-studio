@@ -40,17 +40,18 @@ async function featureReview(){
   <button class="btn primary" id="useCols">Apply to Select Features</button> <button class="btn" id="allCols">Select all</button>`;
   $('returnFlow').onclick=()=>tabs('workflow');
   const boxes=[...pane.querySelectorAll('input')];
-  $('allCols').onclick=()=>boxes.forEach(b=>b.checked=true);
+  pane.onchange=()=>analysisDirty=true;
+  $('allCols').onclick=()=>{analysisDirty=true;boxes.forEach(b=>b.checked=true)};
   $('useCols').onclick=()=>{
    if(id!==JSON.stringify(cfg())||busy)return;
    const keep=items.filter((x,i)=>boxes[i].checked).map(x=>x.name);
    if(!keep.length)return alert('Keep at least one feature.');
    const ordered=inputFields().map(x=>x.name).filter(c=>keep.includes(c));
    if(!confirm('Use '+keep.length+' of '+items.length+' inputs? Reopen Feature Review to reselect.'))return;
-   tabs('workflow');
+   analysisDirty=false;tabs('workflow');
    if(!node)insert('select_features',defaultIndex('select_features'));
    const n=nodes.find(x=>x.type==='select_features');
-   n.params.columns=ordered;selected=n.id;changed()
+   n.params.columns=ordered;selected=n.id;changed();visitInspector(true)
   }
  }catch(e){pane.querySelector('p').textContent=e.message}
 }

@@ -72,12 +72,12 @@ async function openThreshold(node){
    ${samples.map(i=>{const b=row(i);return `<tr class="${i===t?'chosen':''}"><td><button data-cut="${i}">${b.threshold.toFixed(2)}</button></td><td>${pct(b.precision)}</td><td>${pct(b.recall)}</td><td>${pct(b.f1)}</td><td>${b.alerts}</td><td>${format(b.cost)}</td></tr>`}).join('')}
    </tbody></table></div></section></div>
    <p>— means undefined. FP and FN costs affect the comparison only. Apply saves the cutoff in Evaluate. Run pipeline separately for the holdout. Workflow edits reset this policy.</p>`;
-   area.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{$('slider').value=b.dataset.cut;draw()})
+   area.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{analysisDirty=true;$('slider').value=b.dataset.cut;draw()})
   }
-  area.querySelectorAll('input,select').forEach(el=>el.oninput=draw);
+  area.querySelectorAll('input,select').forEach(el=>el.oninput=()=>{analysisDirty=true;draw()});
   $('applyPolicy').onclick=()=>{
    if(!policy||busy||!nodes.includes(node)||snapshot!==JSON.stringify(cfg()))return;
-   node.params.decision=policy;changed(true);status('Threshold saved · Run pipeline for holdout results')
+   analysisDirty=false;node.params.decision=policy;changed(true);status('Threshold saved · Run pipeline for holdout results')
   };
   draw()
  }catch(e){area.textContent=e.message}

@@ -17,11 +17,22 @@ function splitControls(p){
  const mode=p.strategy||'random';
  const cols=(dataset?.profile.fields||[]).filter(f=>f.name!==target).map(f=>[f.name,f.name]);
  const help=mode==='time'?'ISO dates or timestamps. Latest UTC days stay together.':mode==='group'?'Whole IDs stay together. Class balance is approximate.':'Stratified for classification.';
- return field('Strategy',select('strategy',[['random','Random'],['time','Chronological'],['group','Group by ID']],mode),help)+
+ return '<p id="partitionCounts" role="status">Checking split…</p>'+field('Strategy',select('strategy',[['random','Random'],['time','Chronological'],['group','Group by ID']],mode),help)+
  (mode==='random'?'':field(mode==='group'?'Group ID':'Date or timestamp',select('key',[['','Choose column'],...cols],p.key),'After cleaning · excluded from model inputs.'))+
  field('Test fraction',num('test_size',p.test_size,.1,.5,.05),'Requested share · actual size can vary.')+
  field('Seed',num('seed',p.seed,0,999999),mode==='time'?'Model only. Dates define the split.':'Repeatable holdout and model.')+
  '<button class="btn primary" id="showSplit">Preview split</button>'
+}
+// Use actual row counts after applied cleaning and exclusions. No model is fitted.
+async function summarizeSplit(box){
+ if(!target){box.textContent='Choose a target to see split counts.';return}
+ const request=cfg();
+ try{
+  const data=await(await post('/api/split-preview',{...request,folds:3})).json();
+  if(box.isConnected)box.textContent=data.train.toLocaleString()+' training rows · '+data.test.toLocaleString()+' held out';
+ }catch(e){
+  if(box.isConnected)box.textContent=e.message;
+ }
 }
 function showSplit(){
  tabs('splitView');

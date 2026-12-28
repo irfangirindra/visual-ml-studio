@@ -1,4 +1,4 @@
-# Visual ML Studio · v0.13.7
+# Visual ML Studio · v0.13.8
 
 Build a machine-learning workflow in your browser without writing code. Explore a CSV, prepare columns, compare models and export a report or reproducible notebook. FastAPI runs pandas, NumPy and scikit-learn on your computer. The app requires no API key and sends no data to an external model.
 
@@ -73,15 +73,21 @@ Use macro recall in Experiment Lab to give classes equal importance. For a binar
 
 Run history keeps the last 20 entries in the current page, one per evaluation or successful CV candidate. Clear history before saving if desired. Existing downloads remain unchanged. Only the current workflow is restorable. History entries are not individual workflow backups.
 
-The file contains plain JSON (format 1, Studio 0.13.7, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.6 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
+The file contains plain JSON (format 1, Studio 0.13.8, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.7 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
 
-## Keyboard and compact screens
+## Edit a step without leaving the canvas
 
-Tab to a library item and press Enter to add or configure it. Enter on a canvas node takes focus to its Inspector controls. Use Earlier or Later to reorder movable nodes. Shift+Tab goes back. Run errors receive focus. On narrow screens click a node to reveal its Inspector, then scroll back up to Run. Swipe or scroll horizontally within wide report tables. Escape closes the report.
+Select a card to edit it in the Inspector. On wide screens the Inspector stays beside the canvas. At 850 pixels or narrower it sits below the canvas. Scroll either pane independently. **Done** hides the lower pane and keeps draft edits. Choose another card to reopen it. **Run pipeline** stays above both panes.
+
+- Choose **Add node** to search for a step. **Edit** marks steps already in the workflow. On larger screens you can also click or drag from the library. Studio connects each step in sequence.
+- Select **Dataset** or **ML model** to set a supervised target. If you try to run without one, Studio focuses the target field. Ordinary settings take effect immediately. Workflow changes clear live results and predictions until the next successful run.
+- **Data Cleaning** opens its rules directly. Edits remain in memory when you switch nodes or tabs. **Preview** checks the draft. **Apply rules** updates the workflow. **Cancel** restores the applied rules. A new, empty cleaning step suggests a trim rule, with zero rules applied. Resolve edited drafts before running. Saved projects, exports and comparisons use applied settings only.
+- Use **Feature Review**, **Preview split** or **Threshold Lab** for detailed evidence. Use **Back to workflow** or Escape to return. Studio asks before discarding unapplied feature or threshold choices.
+- With a keyboard, press Enter or Space on a card to focus its first control. Press Escape in the Inspector to return focus to the selected card. Use **Earlier** or **Later** to reorder movable steps. Scroll horizontally inside wide tables.
 
 ## Split preview and validation
 
-Select Train / test split in a supervised workflow. Choose strategy and key, then Preview split. The preview uses rows after cleaning, optional deduplication and missing-target removal. It checks partitions, not model fit. The preview fold selector is illustrative. Match it to the desired Lab or Evaluate fold count.
+Select Train / test split in a supervised workflow. Choose the strategy and key. The Inspector shows the actual train and holdout counts. Choose **Preview split** for fold and class details. The preview uses rows after cleaning, optional deduplication and missing-target removal. It checks partitions, not model fit. The preview fold selector is illustrative. Match it to the desired Lab or Evaluate fold count.
 
 - Random is the seeded default, stratified for classification.
 - Chronological accepts a source column of ISO dates or timestamps. Parse other formats in Data Cleaning first. Naive timestamps are UTC. Offsets are converted to UTC. All records on one UTC day stay together. The nearest whole-day boundary by row count reserves the latest period. Expanding validation divides sorted distinct training days into K+1 consecutive blocks, trains on all previous blocks and validates on the next one. First block is warm-up only. A customer can recur. Check label availability and overlapping outcome periods manually.
@@ -112,7 +118,7 @@ Use one local server process. No prediction row triggers fitting. Notebook expor
 
 ## Data Cleaning Studio
 
-1. Choose a target for supervised learning. Drag Data Cleaning to the canvas or click its library item. It snaps after Dataset and Auto EDA. Select Configure rules. The source CSV and Data explorer stay unchanged. The header and workflow summary report source counts.
+1. Choose a target for supervised learning. Drag Data Cleaning to the canvas or click its library item. It snaps after Dataset and Auto EDA. Edit the rules in the Inspector. The source CSV and Data explorer stay unchanged. The header and workflow summary report source counts.
 2. Build up to 12 ordered rules. Add or remove rules in the editor. Rules operate on earlier outputs. Trim and case operations produce text. Numeric rules stop on incompatible values. Text rules use original tokens until explicitly transformed.
 3. Keep filters combine sequentially (AND). Numeric comparisons accept finite numbers. Text equality is exact and case sensitive. Comparisons exclude missing cells, even for ≠. Keep missing and Keep non-missing handle them explicitly. Convert invalid numbers before numeric comparison. The selected target is protected, including when Lab chooses another target.
 4. Parse date accepts year-month-day, day/month/year or month/day/year. Check the format. The original input becomes ISO date text and three numeric fields are added with suffixes _year, _month and _weekday (Monday 0). Invalid dates become missing. Select Features can exclude raw dates, particularly before encoding many distinct dates. New fields are included by default only when all inputs are selected.
@@ -158,8 +164,9 @@ python -m unittest discover -s tests -v
 node --check static/app.js
 node --check static/dataset.js
 node --check static/lab.js
+node --check static/workspace.js
 ```
-Install `httpx` for FastAPI TestClient. For the optional browser checks, install `playwright` and run `python -m playwright install chromium`. Start `python run.py` and run `python tests/browser_import.py` and `python tests/browser_recommendation.py` in a second terminal. To use an existing Chromium binary, set `CHROMIUM` to its path. Set `VML_PORT` in both terminals if you change the default port.
+Install `httpx` for FastAPI TestClient. For the optional browser checks, install `playwright` and run `python -m playwright install chromium`. Start `python run.py` and run `python tests/browser_import.py`, `python tests/browser_recommendation.py` and `python tests/browser_nodes.py` sequentially in a second terminal. A single server shares one training and scoring lock. Set `SCREENSHOTS` to an existing directory to capture the walkthrough. To use an existing Chromium binary, set `CHROMIUM` to its path. Set `VML_PORT` in both terminals if you change the default port.
 
 ## Version history
 
