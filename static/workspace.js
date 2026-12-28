@@ -98,8 +98,7 @@ function openPicker(){
    }
    button.onclick=e=>{
     box.close();
-    insert(type,defaultIndex(type));
-    visitInspector(e.detail===0);
+    if(insert(type,defaultIndex(type)))visitInspector(e.detail===0);
    };
    list.append(button);
   }

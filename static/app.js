@@ -31,11 +31,13 @@ function renderPalette(){
   let types=Object.entries(TYPES).filter(([k,v])=>v.group===g&&(v.name+' '+v.sub).toLowerCase().includes(filter));
   return types.length?'<div class="group"><h3>'+g+'</h3>'+types.map(([k,v])=>'<button class="lib-node" data-type="'+k+'" draggable="true" style="--node:'+v.color+'"><span class="pic">'+v.icon+'</span><span><span class="lib-name">'+esc(v.name)+'</span><span class="lib-sub">'+esc(v.sub)+'</span></span></button>').join('')+'</div>':'';
  }).join('');
- document.querySelectorAll('.lib-node').forEach(b=>{b.onclick=e=>{insert(b.dataset.type,defaultIndex(b.dataset.type));if(nodes.find(n=>n.id===selected)?.type===b.dataset.type)visitInspector(e.detail===0)};b.ondragstart=e=>{drag={type:b.dataset.type};e.dataTransfer.setData('text/plain',JSON.stringify(drag));e.dataTransfer.effectAllowed='copy'};b.ondragend=()=>{drag=null;clearDrop()}});
+ markLibrary();
+ $('library').querySelectorAll('.lib-node').forEach(b=>{
+  const type=b.dataset.type;
+  b.onclick=e=>{if(insert(type,defaultIndex(type)))visitInspector(e.detail===0)};
+  b.ondragstart=e=>startDrag(e,{type});
+ });
 }
-function defaultIndex(t){if(t==='cleaner')return nodes[1]?.type==='eda'?2:1;if(t==='select_features'||t==='drop_duplicates'){let i=nodes.findIndex(n=>!['dataset','eda','cleaner','drop_duplicates'].includes(n.type));return i<0?nodes.length:i}let m=nodes.findIndex(n=>n.type==='model'),s=nodes.findIndex(n=>n.type==='split');if(t==='dataset')return 0;if(t==='evaluate')return nodes.length;if(t==='model')return nodes.findIndex(n=>n.type==='evaluate')>=0?nodes.findIndex(n=>n.type==='evaluate'):nodes.length;if(t==='balance')return m>=0?m:nodes.length;if(t==='split')return nodes.findIndex(n=>n.type==='balance')>=0?nodes.findIndex(n=>n.type==='balance'):m>=0?m:nodes.length;return s>=0?s:m>=0?m:nodes.length}
-function insert(type,index){if(!TYPES[type])return;if(nodes.some(n=>n.type===type)){selected=nodes.find(n=>n.type===type).id;render();status('Editing the existing step.');return}if(type==='balance'&&models[nodes.find(n=>n.type==='model')?.params.algorithm]?.task!=='classification'){status('Balance classes requires a classifier.','error');return}if(type==='cleaner'||type==='balance')index=defaultIndex(type);if(type==='dataset')index=0;else index=Math.max(1,index);let n=mk(type);nodes.splice(index,0,n);selected=n.id;changed()}
-function move(id,index){let old=nodes.findIndex(n=>n.id===id);if(old<0||nodes[old].type==='dataset')return;if(nodes[old].type==='cleaner'){status('Cleaning runs directly after Dataset or Auto EDA.','error');return}let n=nodes.splice(old,1)[0];if(index>old)index--;nodes.splice(Math.max(1,index),0,n);selected=id;changed()}
 function changed(keepDecision=false){
  reportId=null;
  if(!$("project").classList.contains("hidden"))tabs("workflow");
@@ -54,17 +56,21 @@ function changed(keepDecision=false){
  }
  render();status(cleared?'Threshold cleared · Workflow changed':'Workflow edited · Run pipeline to evaluate')}
 function starter(){nodes=['dataset','eda','impute','encode','scale','split','model','evaluate'].map(mk);if(dataset?.profile.example==='diabetes')nodes.find(n=>n.type==='model').params.algorithm='rf_regressor';selected=nodes[6].id;changed()}
-function clearDrop(){document.querySelectorAll('.dropover,.dragover').forEach(e=>e.classList.remove('dropover','dragover'))}
-function drop(e,index){e.preventDefault();e.stopPropagation();let d=drag;try{d=d||JSON.parse(e.dataTransfer.getData('text/plain'))}catch{}if(d?.type){insert(d.type,index);visitInspector(false)}else if(d?.id)move(d.id,index);drag=null;clearDrop()}
 function descriptor(n){let t=n.type,p=n.params;if(t==='balance')return p.method==='balanced'?'Balanced weights':'No weighting';if(t==='evaluate'&&p.decision)return p.decision.positive+' ≥ '+p.decision.threshold;if(t==='cleaner')return n.draft?'Unapplied draft':p.rules.length?p.rules.length+(p.rules.length===1?' rule':' rules'):'No rules applied';if(t==='dataset')return dataset?.name||'Import CSV';if(t==='eda')return dataset?dataset.profile.columns+' columns profiled':'Waiting for data';if(t==='impute')return p.numeric+' · mode for text';if(t==='select_features')return p.columns.length?p.columns.length+' selected':'All features';if(t==='scale')return p.method;if(t==='split')return modeName(p.strategy)+' · '+Math.round(p.test_size*100)+'% test';if(t==='model')return models[p.algorithm]?.label||p.algorithm;if(t==='evaluate')return p.cv_folds?'Holdout + '+p.cv_folds+'-fold CV':'Holdout metrics';return TYPES[t].sub}
 function renderFlow(){
  let f=$('flow');f.innerHTML=nodes.map((n,i)=>{
  let v=TYPES[n.type];return (i?'<div class="connector" data-index="'+i+'" title="Drop node here"></div>':'')+
  '<div role="button" class="node '+(n.id===selected?'selected':'')+'" aria-controls="inspect" aria-pressed="'+(n.id===selected)+'" data-id="'+n.id+'" data-index="'+i+'" draggable="'+(n.type!=='dataset')+'" tabindex="0" style="--node:'+v.color+'"><span class="node-num">'+String(i+1).padStart(2,'0')+'</span><div class="node-top"><span class="pic">'+v.icon+'</span><span class="node-label">'+esc(v.group)+'</span></div><strong>'+esc(v.name)+'</strong><small title="'+esc(descriptor(n))+'">'+esc(descriptor(n))+'</small></div>'
  }).join('')+'<div class="connector" data-index="'+nodes.length+'"></div><button class="drop-add" data-index="'+nodes.length+'"><b>+</b>Add node</button>';
- f.querySelectorAll('.node').forEach(el=>{el.onclick=e=>{selected=el.dataset.id;render();visitInspector(e.detail===0)};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};el.ondragstart=e=>{drag={id:el.dataset.id};e.dataTransfer.setData('text/plain',JSON.stringify(drag));e.dataTransfer.effectAllowed='move'};el.ondragend=clearDrop;el.ondragover=e=>{e.preventDefault();el.classList.add('dropover')};el.ondrop=e=>drop(e,Number(el.dataset.index))});
- f.querySelectorAll('.connector,.drop-add').forEach(el=>{el.ondragover=e=>{e.preventDefault();el.classList.add('dropover')};el.ondragleave=()=>el.classList.remove('dropover');el.ondrop=e=>drop(e,Number(el.dataset.index))});f.querySelector('.drop-add').onclick=openPicker;
- $('canvas').ondragover=e=>e.preventDefault();$('canvas').ondrop=e=>drop(e,nodes.length)
+ f.querySelectorAll('.node').forEach(el=>{
+  el.onclick=e=>{selected=el.dataset.id;render();visitInspector(e.detail===0)};
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};
+  el.ondragstart=e=>startDrag(e,nodes[Number(el.dataset.index)]);
+ });
+ const add=f.querySelector('.drop-add');
+ if(nodes.length===1)add.innerHTML='<b>+</b> Drop here or add';
+ add.onclick=openPicker;
+ markLibrary();
 }
 function field(label,content,help=''){return '<div class="field"><label>'+esc(label)+'</label>'+content+(help?'<small>'+esc(help)+'</small>':'')+'</div>'}
 function select(key,values,value){return '<select data-key="'+esc(key)+'">'+values.map(x=>{let k=Array.isArray(x)?x[0]:x,l=Array.isArray(x)?x[1]:x;return '<option value="'+esc(k)+'" '+(String(k)===String(value)?'selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select>'}
@@ -117,7 +123,15 @@ function renderInspector(){
  if($('model-lab'))$('model-lab').onclick=()=>tabs('lab');if($('open-results'))$('open-results').onclick=()=>tabs('results');
  if($('pick-csv'))$('pick-csv').onclick=chooseCSV;
  if($('view-data'))$('view-data').onclick=()=>tabs('data');
- if(n.type!=='dataset'){$('delete-node').onclick=()=>{if(n.draft&&!confirm('Remove Data Cleaning and discard its draft?'))return;nodes=nodes.filter(x=>x.id!==n.id);selected=nodes[0]?.id;changed();focusCard()};let i=nodes.indexOf(n);$('node-prev').disabled=i<=1||n.type==='cleaner'||n.type==='balance';$('node-next').disabled=i>=nodes.length-1||n.type==='cleaner'||n.type==='balance';$('node-prev').onclick=()=>move(n.id,i-1);$('node-next').onclick=()=>move(n.id,i+2)}
+ if(n.type!=='dataset'){$('delete-node').onclick=()=>{if(n.draft&&!confirm('Remove Data Cleaning and discard its draft?'))return;nodes=nodes.filter(x=>x.id!==n.id);selected=nodes[0]?.id;changed();focusCard()};
+  const i=nodes.indexOf(n);
+  for(const [button,gap] of [[$('node-prev'),i-1],[$('node-next'),i+2]]){
+   const reason=placement(n,gap).error;
+   button.disabled=!!reason;
+   if(reason)button.title=reason;
+   button.onclick=()=>move(n.id,gap);
+  }
+ }
 }
 function metrics(entries){return '<div class="summary">'+entries.map(([k,v,help])=>'<div class="metric"><small>'+esc(k)+'</small><b>'+esc(format(v))+'</b>'+(help?'<em>'+esc(help)+'</em>':'')+'</div>').join('')+'</div>'}
 function renderOverview(){

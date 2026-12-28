@@ -1,3 +1,16 @@
+# v0.13.9 — Dragging workflow tiles
+
+Linux Chromium against the FastAPI entry point (`python run.py`). The new walkthrough uses 120 synthetic CSV rows. In 0.13.8 at 1440 × 900 the split, model and evaluation tiles started at y=883, 1038 and 943. Dropping another split on the starter pipeline selected the existing card. Moving Evaluate before ML model succeeded until Run rejected the order.
+
+In 0.13.9 all three library tiles were fully in view at 1440 × 900. Playwright moved the mouse, held the button down, crossed the canvas and released it. No synthetic drop event or application handler call was used for step dragging.
+
+- Added Split to the cleared canvas, Model to the final connector and Evaluate to the right half of Model. The resulting pipeline trained successfully.
+- Rejected a drop before Dataset, invalid positions for each of the three steps, duplicate steps and a move across Cleaning. A rejected drop kept live results. A valid edit cleared them.
+- Reordered Scale and Encode, reversed the move with the keyboard, kept a cleaning draft across a reorder and canceled with Escape. Checked edge scrolling at 960 × 520.
+- Built the three-step chain using Enter and the 390 × 844 touch picker. Screenshots show the insertion indicator and application feedback. Native pointer artwork may be omitted by screenshot capture.
+
+71 backend tests passed. Existing import and Lab scripts passed at 1440 and 390 px. The node script passed at 1440, 820 and 390 px. Prior regression fixtures include bundled samples. No physical mobile device, native touch dragging, macOS, Safari, Windows or screen reader testing.
+
 # v0.13.8 — Node editing walkthrough
 
 71 backend tests passed on Linux with Python 3.12. Chromium ran against the FastAPI entry point (`python run.py`). Inputs were synthetic or bundled samples. The import and Lab checks passed at 1440 × 900 and 390 × 844. The node walkthrough passed at those sizes and 820 × 900, with touch emulation for tablet and phone. No physical touch device, native macOS, Windows, Safari or screen reader testing.

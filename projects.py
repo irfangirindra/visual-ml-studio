@@ -9,7 +9,7 @@ from mlcore import MODELS, parse_pipeline, run_pipeline, check_decision, clean_f
 from experiment import presets
 from threshold import guard, signature
 
-VERSION='0.13.8'
+VERSION='0.13.9'
 LIMIT=512*1024
 RANGES={'n_estimators':(10,500),'max_depth':(0,30),'n_neighbors':(1,100),
         'n_clusters':(2,30),'min_samples':(2,200),'alpha':(.0001,10000),
@@ -155,11 +155,11 @@ def save(df,payload):
 def restore(df,key,p):
     require(isinstance(p,dict) and p.get('format')=='VisualML.project',
             'Not a Studio project. v0.7 Lab summaries and notebooks cannot restore a full workflow.')
-    require(type(p.get('version')) is int and p['version']==1 and p.get('studio') in ('0.8.0','0.9.0','0.10.0','0.10.1','0.10.2','0.10.3','0.10.4','0.10.5','0.11.0','0.12.0','0.13.0','0.13.1','0.13.2','0.13.3','0.13.4','0.13.5','0.13.6','0.13.7',VERSION),'Unsupported project version.')
+    require(type(p.get('version')) is int and p['version']==1 and p.get('studio') in ('0.8.0','0.9.0','0.10.0','0.10.1','0.10.2','0.10.3','0.10.4','0.10.5','0.11.0','0.12.0','0.13.0','0.13.1','0.13.2','0.13.3','0.13.4','0.13.5','0.13.6','0.13.7','0.13.8',VERSION),'Unsupported project version.')
     fields(p,['format','version','studio','saved','data','pandas','sklearn','nodes','target','lab','history'])
     stamp(p['saved'])
     require(all(isinstance(p[k],str) and len(p[k])<=64 for k in ('sklearn','pandas')))
-    if 'csv_source' in df.attrs and p['studio'] not in ('0.13.2','0.13.3','0.13.4','0.13.5','0.13.6','0.13.7',VERSION):
+    if 'csv_source' in df.attrs and p['studio'] not in ('0.13.2','0.13.3','0.13.4','0.13.5','0.13.6','0.13.7','0.13.8',VERSION):
         raise ValueError('Older CSV projects cannot confirm exact text. Rebuild with the original CSV and check types.')
     require(p['data']==identity(df),'Dataset mismatch. Attach the original CSV or reload the same sample, including row order.')
     validate_config(df,p)

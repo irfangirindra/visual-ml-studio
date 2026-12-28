@@ -25,6 +25,7 @@ function splitControls(p){
 }
 // Use actual row counts after applied cleaning and exclusions. No model is fitted.
 async function summarizeSplit(box){
+ if(!nodes.some(n=>n.type==='model')){box.textContent='Add ML model to see split counts.';return}
  if(!target){box.textContent='Choose a target to see split counts.';return}
  const request=cfg();
  try{

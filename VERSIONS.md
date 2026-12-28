@@ -1,3 +1,10 @@
+## v0.13.9 — Drag workflow steps from the library
+
+- Added grab handles and checkmarks for steps already on the canvas. The library fits the three supervised workflow steps at 1440 × 900.
+- Highlight valid gaps, preview the insertion point and scroll near the canvas edge. Reject duplicate and out-of-order drops before changing settings or results.
+- Keep keyboard, click and touch alternatives. The Inspector still controls the algorithm.
+- Allow v0.13.8 projects with matching CSV bytes.
+
 ## v0.13.8 — Edit steps on the canvas
 
 - Keep Run visible while the canvas and Inspector scroll independently. Use a lower Inspector on narrow screens and a searchable Add node dialog.

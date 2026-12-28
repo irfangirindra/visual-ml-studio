@@ -1,4 +1,4 @@
-# Visual ML Studio · v0.13.8
+# Visual ML Studio · v0.13.9
 
 Build a machine-learning workflow in your browser without writing code. Explore a CSV, prepare columns, compare models and export a report or reproducible notebook. FastAPI runs pandas, NumPy and scikit-learn on your computer. The app requires no API key and sends no data to an external model.
 
@@ -73,7 +73,21 @@ Use macro recall in Experiment Lab to give classes equal importance. For a binar
 
 Run history keeps the last 20 entries in the current page, one per evaluation or successful CV candidate. Clear history before saving if desired. Existing downloads remain unchanged. Only the current workflow is restorable. History entries are not individual workflow backups.
 
-The file contains plain JSON (format 1, Studio 0.13.8, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.7 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
+The file contains plain JSON (format 1, Studio 0.13.9, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.8 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
+
+## Drag steps from the node library
+
+The starter pipeline already includes **Train / test split**, **ML model** and **Evaluate**. A checkmark in the left library means that step is on the canvas. Click its tile to edit it, or drag the existing canvas card to move it.
+
+To build those three steps yourself, save any work you need and choose **Clear**. This keeps your dataset and removes the other steps.
+
+1. Drag the **Train / test split** tile from the left library onto the clear canvas after Dataset.
+2. Drag **ML model** to the blue gap after the split. Choose the algorithm in the Inspector.
+3. Drag **Evaluate** after ML model. Select a target for supervised learning and choose **Run pipeline**.
+
+Blue gaps show legal positions. The pointer label names the insertion point. Drop on either half of a card to insert before or after it. Empty canvas space appends a step. Red feedback explains a rejected move. Press Escape during a drag to cancel. Each step can appear once. The order follows the pipeline rules, so some steps have only one valid position. For example, Scale features and One-hot encode can trade places, while Evaluate must follow ML model.
+
+Click a library tile or press Enter to add it in order. On a phone use **Add node**, then tap the step. Use **Earlier** or **Later** for permitted moves.
 
 ## Edit a step without leaving the canvas
 
@@ -165,8 +179,9 @@ node --check static/app.js
 node --check static/dataset.js
 node --check static/lab.js
 node --check static/workspace.js
+node --check static/placement.js
 ```
-Install `httpx` for FastAPI TestClient. For the optional browser checks, install `playwright` and run `python -m playwright install chromium`. Start `python run.py` and run `python tests/browser_import.py`, `python tests/browser_recommendation.py` and `python tests/browser_nodes.py` sequentially in a second terminal. A single server shares one training and scoring lock. Set `SCREENSHOTS` to an existing directory to capture the walkthrough. To use an existing Chromium binary, set `CHROMIUM` to its path. Set `VML_PORT` in both terminals if you change the default port.
+Install `httpx` for FastAPI TestClient. For the optional browser checks, install `playwright` and run `python -m playwright install chromium`. Start `python run.py` and run `python tests/browser_import.py`, `python tests/browser_recommendation.py`, `python tests/browser_nodes.py` and `python tests/browser_drag.py` sequentially in a second terminal. A single server shares one training and scoring lock. Set `SCREENSHOTS` to an existing directory to capture the walkthrough. To use an existing Chromium binary, set `CHROMIUM` to its path. Set `VML_PORT` in both terminals if you change the default port.
 
 ## Version history
 

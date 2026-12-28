@@ -571,3 +571,45 @@ body.dropping:not(.blank)::after{content:'Drop a CSV to replace the dataset';pos
  #draftState{margin:5px 0}
  #ruleEditor .rule :is(select,input){font-size:16px}
 }
+
+/* Library tiles and insertion gaps keep their geometry throughout a drag. */
+#library .group{padding-top:8px}
+#library .group h3{margin-bottom:5px}
+#library .lib-node{border-color:#e1e4e9;background:white;gap:6px;padding:6px;min-height:38px;user-select:none}
+#library .lib-node:hover{border-color:#91bdeb;background:#f3f8ff}
+#library .lib-node::after,.node[draggable=true] .node-num::before{
+ content:"";display:inline-block;width:9px;height:14px;flex:none;margin-left:auto;
+ background:radial-gradient(circle,#87909b 1px,transparent 1.4px) 0 0/4.5px 4.5px
+}
+.node[draggable=true] .node-num::before{margin-right:6px;vertical-align:middle}
+#library .lib-sub{display:none}
+#library .pic{width:23px;height:23px;font-size:14px}
+#library .in-use .pic{color:#0066cc;background:#eaf4ff}
+#library .in-use .lib-name::after{content:" ✓";font-size:11px;color:#0066cc}
+#library .lib-node:active,.node[draggable=true]:active{cursor:grabbing}
+#library .lifting,.node.lifting{opacity:.52}
+.node[draggable=false]{cursor:pointer}
+.node[draggable=true]{user-select:none}
+.stepGhost,#dropHint{color:#064e96;background:#edf6ff;border:1px solid #7eb9f6;border-radius:10px;
+ font-size:13px;font-weight:600;padding:10px 14px;pointer-events:none}
+.stepGhost{position:fixed;left:-9999px;top:0;width:max-content}
+#dropHint{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;
+ width:max-content;max-width:90vw;z-index:12;box-shadow:0 3px 12px #152b4612}
+#dropHint:empty{display:none}
+#dropHint.invalid{background:#fff4ee;color:#972e1a;border-color:#e19784}
+#flow .connector.available{background:#deefff;outline:1px dashed #3686cd;outline-offset:-2px;border-radius:6px}
+#flow .connector.dropover{background:#0066cc;outline:2px solid #0066cc;color:white}
+#flow .connector.blocked{background:#ffe7df;color:#ad3824;outline:2px solid #ba4732;border-radius:6px}
+#flow .drop-add.dropover{background:#e3f2ff;outline:2px solid #0066cc}
+#flow .blocked:not(.connector){outline:2px solid #b83923;background:#fff0eb}
+#flow .node:first-child+.connector+.drop-add{width:170px;height:70px;border-radius:12px}
+@media(max-width:550px){
+ .node[draggable=true] .node-num::before{display:none}
+ #flow .node:first-child+.connector+.drop-add{height:46px}
+}
+
+@media(min-width:551px){
+ #flow .connector::before,#flow .connector::after{pointer-events:none}
+ #flow .connector{height:66px}
+ #flow .connector:not(.turn)::before{top:calc(50% - 1px)}
+}
