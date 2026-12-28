@@ -477,3 +477,15 @@ body.dropping:not(.blank)::after{content:'Drop a CSV to replace the dataset';pos
  .context h1{max-width:90vw}
  #notice{top:0}
 }
+
+#lab #metricGoal{margin:10px 0 0;line-height:1.45;color:#454951}
+#recommendation{margin:0 0 20px;background:#f4f8fe;border-color:#c3d9f4;scroll-margin-block:150px 20px}
+#recommendation h2{margin:0 0 10px;font-size:17px;letter-spacing:-.02em}
+#lab #recommendation p{font-size:13px;line-height:1.5;color:#242a34;margin:6px 0 0}
+#lab #recommendation #recScore{font-weight:600;color:#004b96;font-size:14px}
+#lab #recommendation .recNote{font-size:12px;color:#454951}
+#recommendation .compactHint{display:none}
+@media(max-width:660px){
+ #recommendation{scroll-margin-top:100px}
+ #recommendation .compactHint{display:inline}
+}

@@ -1,9 +1,18 @@
 let snapshot='', experiment=null, comparing=false;
 function resetLab(){
  snapshot=''; experiment=null;
+ $('board')?.replaceChildren();
  if(!$('lab').classList.contains('hidden'))openLab();
 }
 function weightedLab(){return nodes.some(n=>n.type==='balance'&&n.params.method==='balanced')}
+const metricGoals = {
+ 'Accuracy':'Count all correct predictions equally. Common classes can dominate.',
+ 'Weighted F1':'Balance precision and recall within each class, weighted by class frequency.',
+ 'Macro precision':'Give each class equal weight when measuring how often its predicted labels are correct.',
+ 'Macro recall':'Give each class equal weight when measuring how many of its actual cases are found.',
+ 'MAE':'Minimize average absolute error in target units.',
+ 'RMSE':'Penalize large misses more heavily than MAE.'
+};
 function openLab(){
  const id=JSON.stringify(cfg());
  if(snapshot===id)return;
@@ -16,9 +25,9 @@ function openLab(){
  <div class="labcontrols">
  <label>Task<select id="labtask"><option value="classification">Classification</option><option value="regression">Regression</option></select></label>
  <label>Target<select id="labtarget"><option value="">Select target</option>${(dataset?.profile.fields||[]).map(f=>`<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</select></label>
- <label>Rank by<select id="rankby"></select></label><label>CV folds<select id="folds"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+ <label>Rank by<select id="rankby" aria-describedby="metricGoal"></select></label><label>CV folds<select id="folds"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
  <label>Search<select id="searchmode"><option value="one">Single preset</option><option value="two">Up to 2 per model</option></select></label>
- </div><div id="choices"></div>
+ </div><p id="metricGoal"></p><div id="choices"></div>
  <small>${weightedLab()?'Balanced weights · Compatible classifiers only':'Choose up to 5 models · Clustering stays in Workflow'}</small></div>
  <div id="labstate" role="status"></div><div id="board"></div>`;
  if(nodes.some(n=>n.type==='balance'))$('labtask').querySelector('[value=regression]').disabled=true;
@@ -40,7 +49,12 @@ function openLab(){
   $('searchmode').value=labPrefs.search?'two':'one';
   document.querySelectorAll('#choices input').forEach(b=>b.checked=labPrefs.algorithms.includes(b.value))
  }
- $('labtask').onchange=choices;
+ function updateGoal() {
+  $('metricGoal').textContent=metricGoals[$('rankby').value];
+ }
+ updateGoal();
+ $('rankby').onchange=updateGoal;
+ $('labtask').onchange=()=>{choices();updateGoal()};
  $('lab').onchange=()=>{rememberLab();experiment=null;$('board').replaceChildren();$('labstate').textContent=''};
  const metricHelp=infoButton("accuracy","ranking metric");
  metricHelp.onclick=()=>guide(({"Accuracy":"accuracy","Weighted F1":"f1","Macro precision":"precision","Macro recall":"precision"})[$("rankby").value]||"errors");
@@ -64,25 +78,41 @@ async function compareModels(){
  state.innerHTML='<progress></progress> Fitting shared training folds…';
  try{
   const data=await(await post('/api/compare',payload)).json();
-  if(!state.isConnected||dataset?.id!==payload.dataset)return;
+  if(!state.isConnected||dataset?.id!==payload.dataset||snapshot!==JSON.stringify(cfg()))return;
   recordComparison(data);experiment=data;
   state.textContent=`${splitCaption(data.split)} · ${data.folds}-fold development CV (selection may inflate scores)   ·   ${data.train} train   ·   ${data.holdout} held out   ·   Validated ${data.validation.reduce((n,v)=>n+v.test,0)}`;
   showRanks(data);
+  if(!$('lab').classList.contains('hidden')){
+   $('recommendation').focus({preventScroll:true});
+   $('recommendation').scrollIntoView({block:'nearest'});
+  }
  }catch(e){state.innerHTML='<span class="laberror">'+esc(e.message)+'</span>'}
  finally{busy=comparing=false;lockLab();renderOverview()}
+}
+function recommendationCard(r){
+ const next=r.runner_up, alt=r.alternative;
+ return `<section class="labbox" id="recommendation" tabindex="-1" aria-labelledby="recTitle" aria-describedby="recScore recReason">
+  <h2 id="recTitle">Model recommendation · ${esc(r.metric)}</h2>
+  <p id="recScore">${esc(r.winner.summary)}</p>
+  <p id="recReason">${esc(r.reason)}</p>
+  ${next?`<p>${esc(next.summary)} <br>${esc(r.metric)} gap · ${esc(next.gap)}. ${esc(next.paired)}</p>`:''}
+  ${alt?`<p><strong>Simpler option</strong> · ${esc(alt.name)} (${esc(alt.gap)}). It falls ${esc(r.margin_rule)}. ${esc(alt.rationale)}</p>`:''}
+  <p class="recNote">${r.higher_is_better?'pp = percentage points. ':''}${esc(r.limitations)}</p>
+  <p><span class="compactHint">Scroll the table to the right. </span>Choose <strong>Apply</strong> below, then <strong>Run pipeline</strong> for the final holdout evaluation.</p>
+ </section>`;
 }
 function showRanks(d){
  const config=r=>Object.entries(r.params).map(([key,v])=>key+'='+((key==='max_depth'&&!v)?'unlimited':v)).join(' · ')||'Default';
  const score=(r,i)=>[r.mean[i],r.std[i]].map(x=>d.higher?(100*x).toFixed(2)+'%':Number(x.toPrecision(4))).join(' ± ');
- $('board').innerHTML=`<div class="labhead"><div><h2>Leaderboard</h2><small>Mean ± SD · ${d.metrics[0]} ${d.higher?'higher':'lower'} is better</small></div>
+ $('board').innerHTML=recommendationCard(d.recommendation)+`<div class="labhead"><div><h2>Leaderboard</h2><small>Mean ± SD · ${d.metrics[0]} ${d.higher?'higher':'lower'} is better</small></div>
  <button class="btn small" id="summary">Export JSON</button></div>
  <div class="table-wrap"><table><thead><tr><th>#</th><th>Model / parameters</th><th>${d.metrics[0]} ${d.higher?'↑':'↓'}</th><th>${d.metrics[1]}</th><th>Fit total</th><th></th></tr></thead>
- <tbody>${d.candidates.map((r,i)=>`<tr><td>${i+1}</td><td><strong>${esc(r.label)}</strong><small>${esc(config(r))}</small></td><td>${score(r,0)}</td><td>${score(r,1)}</td><td>${Math.round(1000*r.fit_seconds)} ms</td><td><button class="btn small" data-apply="${i}">Apply</button></td></tr>`).join('')}</tbody></table></div>
+ <tbody>${d.candidates.map((r,i)=>`<tr><td>${i+1}</td><td><strong>${esc(r.label)}</strong><small>${esc(config(r))}</small></td><td>${score(r,0)}</td><td>${score(r,1)}</td><td>${Math.round(1000*r.fit_seconds)} ms</td><td><button class="btn small" aria-label="Apply #${i+1} ${esc(r.label)}" data-apply="${i}">Apply</button></td></tr>`).join('')}</tbody></table></div>
  ${d.errors.map(e=>'<p class="laberror">'+esc(e)+'</p>').join('')}
  <p>Apply sets the model and target (${esc(d.target)}). Run pipeline separately to evaluate the holdout.</p>`;
  $('summary').onclick=()=>{
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({...d,errors:d.errors.map(message=>message.split(' — ')[0]+' (details omitted)')},null,2)],{type:'application/json'}));
   a.download='experiment.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  };
  $('board').querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{

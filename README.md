@@ -1,4 +1,4 @@
-# Visual ML Studio · v0.13.6
+# Visual ML Studio · v0.13.7
 
 Build a machine-learning workflow in your browser without writing code. Explore a CSV, prepare columns, compare models and export a report or reproducible notebook. FastAPI runs pandas, NumPy and scikit-learn on your computer. The app requires no API key and sends no data to an external model.
 
@@ -73,7 +73,7 @@ Use macro recall in Experiment Lab to give classes equal importance. For a binar
 
 Run history keeps the last 20 entries in the current page, one per evaluation or successful CV candidate. Clear history before saving if desired. Existing downloads remain unchanged. Only the current workflow is restorable. History entries are not individual workflow backups.
 
-The file contains plain JSON (format 1, Studio 0.13.6, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.5 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
+The file contains plain JSON (format 1, Studio 0.13.7, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.6 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
 
 ## Keyboard and compact screens
 
@@ -134,19 +134,32 @@ Use the starter pipeline. Drag steps onto connectors or click a library item. Ea
 
 1. Start with Iris or upload a CSV. In Workflow, keep a model and Train/Test Split. Choose the task and target in Experiment Lab. Clustering remains in Workflow.
 2. Pick 1–5 algorithms, 2–5 folds and one preset or a small search. Presets are fixed in experiment.py, independent of inspector hyperparameters. Linear regression and Gaussian NB have one configuration. Compare models runs at most 50 fits. The inspector still shows your current pipeline.
-3. Rank by mean accuracy, weighted F1, macro precision or macro recall (higher), or RMSE or MAE (lower), with weighted F1 or MAE for context. SD is population SD across validation folds. Equal means retain request order. Fit time sums preprocessing and estimator fits across folds. It varies by hardware. Depth 0 means unlimited for forests and trees.
+3. Rank by mean accuracy, weighted F1, macro precision or macro recall (higher), or RMSE or MAE (lower), with a second metric for context. SD is population SD across validation folds. Equal means retain request order. Fit time sums preprocessing and estimator fits across folds. It varies by hardware. Depth 0 means unlimited for forests and trees.
 4. Export JSON before editing or applying. It records the original workflow, Lab target, dataset fingerprint, sklearn version, split seed, settings, failures and fold scores. Keep the same CSV, row order, software and settings to repeat. No raw rows are embedded.
 5. Apply replaces the model configuration and sets the target, clearing the comparison. Run pipeline separately for final metrics and export the notebook for that workflow. Do not tune against the holdout.
 
 All candidates share the Workflow holdout split and identical strategy-specific training-only folds. Each fold fits fresh preprocessing. Each class needs representation in both partitions and at least one training row per fold. Lab caps input at 5,000 rows and 250,000 cells. One training job runs at a time in the default single process. A 60-second budget is checked before each fold, so a fit already running can finish later. Invalid candidates are excluded with a warning. CV selection scores can be optimistic.
+
+### Read the model recommendation
+
+Choose **Rank by** before comparing. The hint below the controls explains the goal. Accuracy counts correct predictions equally. Weighted F1 gives more influence to common classes. Macro recall weights classes equally when counting cases found. Macro precision does the same when checking predicted labels. For numeric targets, choose MAE for average absolute error or RMSE to penalize larger errors more heavily.
+
+After **Compare models**, the card explains the best unrounded mean across shared training folds. It compares the first two presets, including how often each led on the same validation rows. A small average advantage may come from just one fold. Compare fit times if repeated training matters. They include preprocessing and exclude prediction. They vary between runs and never influence selection. The fold standard deviation (SD) describes variation across these folds. It cannot establish significance or guarantee future performance. Classification gaps and SD use percentage points (pp).
+
+- Exact ties retain request order. With one successful candidate there is no head-to-head comparison. Failed fits and non-finite scores are excluded. If every candidate fails, Studio shows an error and makes no recommendation.
+- When a forest, boosted ensemble, support vector model or nearest-neighbor model leads, Studio checks the highest-ranked logistic, linear or ridge regression candidate in that same comparison. It suggests that linear model only if its score is at most **0.5 percentage points below** the best classification mean or its regression error is at most **1% above** the lowest mean. At zero error only another zero qualifies. For example, a best MAE of 10 allows a linear alternative up to 10.1.
+- This margin is a practical display rule. It does not change the ranking or demonstrate statistical equivalence. Coefficients can be easier to inspect, but transformations and correlated features complicate interpretation. No causal or business outcome follows from this comparison.
+
+**Export JSON** includes the recommendation and fold results. The recommendation uses aggregate scores and model settings only. The export omits detailed failure messages, which can contain input values. Review file names, columns, dates and workflow filters before sharing. The separate business report describes a final run. Choose **Apply** on the desired row and **Run pipeline** when ready for the holdout.
 
 ## Developer checks
 ```
 python -m unittest discover -s tests -v
 node --check static/app.js
 node --check static/dataset.js
+node --check static/lab.js
 ```
-Install `httpx` for FastAPI TestClient. For the optional browser checks, install `playwright` and run `python -m playwright install chromium`. Start `python run.py` and run `python tests/browser_import.py` in a second terminal. To use an existing Chromium binary, set `CHROMIUM` to its path. Set `VML_PORT` in both terminals if you change the default port.
+Install `httpx` for FastAPI TestClient. For the optional browser checks, install `playwright` and run `python -m playwright install chromium`. Start `python run.py` and run `python tests/browser_import.py` and `python tests/browser_recommendation.py` in a second terminal. To use an existing Chromium binary, set `CHROMIUM` to its path. Set `VML_PORT` in both terminals if you change the default port.
 
 ## Version history
 

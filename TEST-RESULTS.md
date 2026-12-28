@@ -1,3 +1,9 @@
+# v0.13.7 — Experiment Lab recommendation
+
+71 unit and integration tests passed on Linux with Python 3.12. Synthetic checks covered six ranking metrics, all 14 supervised algorithms, missing inputs, tied and single candidates, partial and complete failure, unavailable metadata and both sides of the alternative thresholds. Changing only held-out feature values left fold scores and selection unchanged in the test fixture.
+
+Both browser scripts passed against run.py in Chromium at 1440 × 900 and 390 × 844. Checked metric guidance, keyboard focus, classification and regression, JSON rationale, clearing stale results, Apply with no automatic run, explicit holdout evaluation and the v0.13.6 import flow. Used synthetic CSVs and built-in samples. No physical phone, Windows or screen reader testing.
+
 # v0.13.6 — CSV import and replacement
 
 65 tests passed on Linux, Python 3.12, synthetic CSVs and built-in samples. The browser check runs against the FastAPI server started with run.py. Chromium at 1440 × 900 and 390 × 844 covered blank startup and reload, keyboard focus, file selection, simulated file drops, canceled replacement, malformed CSVs before and after training, report access, explicit project restore, repeat selection, Start over and all three samples. No physical phone or Windows tests.

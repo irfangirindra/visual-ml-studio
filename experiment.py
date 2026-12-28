@@ -1,6 +1,7 @@
 """Local supervised selection. Only training rows reach the CV loop."""
 import hashlib
 from copy import deepcopy
+from recommendation import recommend
 from time import perf_counter
 import numpy as np
 import pandas as pd
@@ -91,8 +92,11 @@ def benchmark(df, name, payload):
                         scores.append([values[m] for m in metrics])
                     if not np.isfinite(scores).all():
                         raise ValueError('Non-finite metric.')
+                    mean, std = np.mean(scores, axis=0), np.std(scores, axis=0)
+                    if not np.isfinite([mean, std]).all():
+                        raise ValueError('Non-finite aggregate metric.')
                     rows.append(dict(label=LABELS[key], algorithm=key, params=params, fit_seconds=seconds,
-                                     mean=np.mean(scores, axis=0).tolist(), std=np.std(scores, axis=0).tolist(),
+                                     mean=mean.tolist(), std=std.tolist(),
                                      scores=np.asarray(scores).tolist()))
                 except (ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
                     errors.append(f'{LABELS[key]} {params} — {str(exc)[:160]}')
@@ -100,7 +104,8 @@ def benchmark(df, name, payload):
         raise ValueError('No successful candidates. ' + errors[0])
     rows.sort(key=lambda r: r['mean'][0], reverse=classification)
     fingerprint = hashlib.sha256(pd.util.hash_pandas_object(df).values.tobytes()).hexdigest()
-    return dict(split=plan["summary"],validation=reports,dataset=name, data_hash=fingerprint, columns=list(df.columns), sklearn=sklearn.__version__,
+    return dict(recommendation=recommend(rows, primary, k, len(errors)),
+                split=plan["summary"],validation=reports,dataset=name, data_hash=fingerprint, columns=list(df.columns), sklearn=sklearn.__version__,
                 workflow=payload['nodes'], target=target, task=task, algorithms=keys, search=search,
                 seed=seed, folds=k, train=len(X), holdout=held, metrics=metrics, higher=classification,
                 balance=balance and balance["method"], candidates=rows, errors=errors)

@@ -31,10 +31,11 @@ class Projects(unittest.TestCase):
 
     def test_previous_patch_still_requires_original_bytes(self):
         doc = self.save()
-        doc['studio'] = '0.13.5'
-        for csv, expected in [(self.csv, 200), (self.csv.replace('\n', '\r\n'), 400)]:
-            response = self.c.post('/api/project/open/' + self.upload(csv), json=doc)
-            self.assertEqual(response.status_code, expected)
+        for version in ('0.13.5', '0.13.6'):
+            doc['studio'] = version
+            for csv, expected in [(self.csv, 200), (self.csv.replace('\n', '\r\n'), 400)]:
+                response = self.c.post('/api/project/open/' + self.upload(csv), json=doc)
+                self.assertEqual(response.status_code, expected)
 
     def test_new_session_policy_and_notebook(self):
         signature=self.c.post('/api/threshold',json=self.w).json()['signature']

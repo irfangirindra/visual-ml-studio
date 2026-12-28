@@ -1,3 +1,10 @@
+## v0.13.7 — Model recommendation in Experiment Lab
+
+- Choose a ranking metric with a short explanation of the goal. Compare the top two candidates by training CV mean, fold SD, fit time and paired fold results.
+- Show exact ties, single candidates and failures explicitly. Offer a linear alternative only within the documented margin of 0.5 percentage points for classification or 1% relative error for regression.
+- Include the local, deterministic rationale in the comparison JSON. Exclude detailed exception text from downloads. Apply still changes settings only. Run pipeline separately for the final evaluation.
+- Keep exact CSV matching for v0.13.6 projects.
+
 ## v0.13.6 — Empty startup and CSV replacement
 
 - Open with no dataset or sample request. Choose a CSV or an example to create the workflow.
