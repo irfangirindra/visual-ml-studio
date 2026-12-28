@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Visual ML Studio</title><link rel="stylesheet" href="/static/style.css"></head>
+<body class="blank">
+<header class="topbar"><div class="brand"><div class="brandmark"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M6 19V7l7 5 7-5v12" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="7" r="2.5" fill="currentColor"/><circle cx="13" cy="12" r="2.5" fill="currentColor"/><circle cx="20" cy="7" r="2.5" fill="currentColor"/></svg></div><div><strong>Visual ML Studio</strong><small></small></div></div><div class="localstatus"><span></span>Local runtime <b>Python</b></div><nav class="tabs"><button class="active" data-tab="workflow" aria-current="page">Workflow</button><button data-tab="data">Data explorer</button><button data-tab="lab">Experiment Lab</button><button data-tab="results">Results <span id="result-tag" class="smallbadge">—</span></button><button data-tab="predict">Predict</button><button data-tab="project">Project</button></nav><button class="btn upload" id="replace">Upload CSV</button></header>
+<input hidden id="file" type="file" accept=".csv,text/csv">
+<div id="notice" role="status" tabindex="-1"></div>
+<main id="welcome">
+  <h1>Start a workflow</h1>
+  <p>Choose a dataset to explore, train and evaluate locally.</p>
+  <section id="dropzone">
+    <h2>Drop a CSV here</h2>
+    <button id="browse" class="btn primary" disabled>Upload CSV</button>
+    <small>UTF-8 · Up to 25 MB · 100,000 rows · 200 columns</small>
+  </section>
+  <h2>Try an example</h2>
+  <div class="examples">
+    <button data-example="iris" disabled>Iris flowers<small>Classification · 150 rows</small></button>
+    <button data-example="wine" disabled>Wine<small>Classification · 178 rows</small></button>
+    <button data-example="diabetes" disabled>Diabetes<small>Regression · 442 rows</small></button>
+  </div>
+  <p>Opening a saved project? Load its original dataset first, then select <strong>Project</strong>.</p>
+</main>
+<section class="context"><div><h1 id="dataset-name" tabindex="-1">Your experiment</h1><p id="dataset-meta">Import a dataset or use an example to get started.</p></div><div class="dataset-actions"><select id="sample" aria-label="Load example"><option value="">Example data</option><option value="iris">Iris flowers</option><option value="wine">Wine classification</option><option value="diabetes">Diabetes regression</option></select><button class="btn small" id="unload">Start over</button></div><div class="topactions"><button id="guide" class="btn small" onclick="guide()">Help</button><button id="export" class="btn ghost" disabled>Export notebook</button><button id="run" class="btn primary" disabled>&#9654;&#65038; Run pipeline</button></div></section>
+<div class="workspace">
+<aside class="palette"><div class="side-head"><h2>Node library</h2><span>Drag onto the canvas</span></div><input id="search" class="search" placeholder="Search nodes…" aria-label="Search nodes"><div id="library"></div><div class="side-foot"><span class="tiny-dot"></span> No model API required</div></aside>
+<main class="main">
+
+<section id="lab" class="tab-panel hidden"></section><section id="workflow" class="tab-panel"><div class="canvas-toolbar"><div class="step-title"><span class="iconbox">⌘</span><div><strong>Pipeline canvas</strong><small>Drag to reorder</small></div></div><div class="canvas-tools"><button class="btn small" id="starter">Starter pipeline</button><button class="btn small" id="reset">Clear</button></div></div><div class="canvas" id="canvas"><div class="canvas-label"><span class="tiny-dot"></span> EXPERIMENT 01</div><div class="flow" id="flow"></div><div class="canvas-note">Select a step to configure it.</div></div><div class="statusline" id="status" tabindex="-1" role="status"><span class="tiny-dot"></span> Ready to configure</div><div id="overview"></div></section>
+<section id="data" class="tab-panel hidden"><div id="eda" class="results-content"><div class="empty"><h2>No dataset loaded</h2><p>Upload a CSV or choose an example dataset.</p></div></div></section>
+<section id="results" class="tab-panel hidden"><div id="result" class="results-content"><div class="empty"><h2>No training results yet</h2><p>Configure your pipeline and select Run pipeline.</p></div></div></section>
+<section id="review" class="tab-panel hidden"></section><section id="cleaner" class="tab-panel hidden"></section><section id="threshold" class="tab-panel hidden"></section><section id="predict" class="tab-panel hidden"></section><section id="splitView" class="tab-panel hidden"></section><section id="project" class="tab-panel hidden"></section></main>
+<aside class="inspector"><div class="side-head"><h2>Inspector</h2><span>Selected step</span></div><div id="inspect" tabindex="-1" role="region" aria-label="Inspector"></div><div class="inspector-foot"><strong>Reproducibility</strong><p>Train-only transforms prevent holdout leakage. Every run can be exported as a notebook.</p></div></aside>
+</div>
+<script src="/static/predict.js"></script><script src="/static/project.js"></script><script src="/static/guide.js"></script><script src="/static/app.js"></script><script src="/static/lab.js"></script><script src="/static/review.js"></script><script src="/static/cleaner.js"></script><script src="/static/threshold.js"></script><script src="/static/split.js"></script><script src="/static/stability.js"></script><script src="/static/dataset.js"></script></body></html>

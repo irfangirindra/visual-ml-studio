@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env*
+*.csv
+*.zip
+*.vml
+*.ipynb
+venv/
+.pytest_cache/
+*.bundle
+*.pkl
+*.joblib
+data/
+results/

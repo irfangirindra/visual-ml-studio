@@ -1,0 +1,95 @@
+let snapshot='', experiment=null, comparing=false;
+function resetLab(){
+ snapshot=''; experiment=null;
+ if(!$('lab').classList.contains('hidden'))openLab();
+}
+function weightedLab(){return nodes.some(n=>n.type==='balance'&&n.params.method==='balanced')}
+function openLab(){
+ const id=JSON.stringify(cfg());
+ if(snapshot===id)return;
+ snapshot=id;
+ const task=models[nodes.find(n=>n.type==='model')?.params.algorithm]?.task;
+ $('lab').innerHTML=`
+ <div class="labhead"><div><h2>Experiment Lab</h2><small>Training folds only · Holdout reserved</small></div>
+ <button class="btn primary" id="compare">Compare models</button></div>
+ <div class="labbox">
+ <div class="labcontrols">
+ <label>Task<select id="labtask"><option value="classification">Classification</option><option value="regression">Regression</option></select></label>
+ <label>Target<select id="labtarget"><option value="">Select target</option>${(dataset?.profile.fields||[]).map(f=>`<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')}</select></label>
+ <label>Rank by<select id="rankby"></select></label><label>CV folds<select id="folds"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+ <label>Search<select id="searchmode"><option value="one">Single preset</option><option value="two">Up to 2 per model</option></select></label>
+ </div><div id="choices"></div>
+ <small>${weightedLab()?'Balanced weights · Compatible classifiers only':'Choose up to 5 models · Clustering stays in Workflow'}</small></div>
+ <div id="labstate" role="status"></div><div id="board"></div>`;
+ if(nodes.some(n=>n.type==='balance'))$('labtask').querySelector('[value=regression]').disabled=true;
+ $('labtarget').value=target;
+ $('labtask').value=task==='regression'&&!nodes.some(n=>n.type==='balance')?'regression':'classification';
+ function choices(){
+  $("rankby").innerHTML=($("labtask").value==="classification"?["Accuracy","Weighted F1","Macro precision","Macro recall"]:["RMSE","MAE"]).map(x=>"<option>"+x+"</option>").join("");
+  $('choices').innerHTML=Object.entries(models).filter(([key,m])=>m.task===$('labtask').value&&(!weightedLab()||['logistic','rf_classifier','tree_classifier','svc'].includes(key)))
+   .map(([key,m],i)=>`<label><input type="checkbox" value="${key}" ${i<3?'checked':''}>${esc(m.label.replace(/ (Classifier|Regressor)$/, ''))}</label>`).join('');
+ }
+ if(labPrefs&&!(nodes.some(n=>n.type==='balance')&&labPrefs.task!=='classification')){
+  $('labtask').value=labPrefs.task;
+  $('labtarget').value=labPrefs.target;
+ }
+ choices();
+ if(labPrefs&&!(nodes.some(n=>n.type==='balance')&&labPrefs.task!=='classification')){
+  $('rankby').value=labPrefs.metric;
+  $('folds').value=labPrefs.folds;
+  $('searchmode').value=labPrefs.search?'two':'one';
+  document.querySelectorAll('#choices input').forEach(b=>b.checked=labPrefs.algorithms.includes(b.value))
+ }
+ $('labtask').onchange=choices;
+ $('lab').onchange=()=>{rememberLab();experiment=null;$('board').replaceChildren();$('labstate').textContent=''};
+ const metricHelp=infoButton("accuracy","ranking metric");
+ metricHelp.onclick=()=>guide(({"Accuracy":"accuracy","Weighted F1":"f1","Macro precision":"precision","Macro recall":"precision"})[$("rankby").value]||"errors");
+ $("compare").before(metricHelp);
+ $('compare').onclick=compareModels;
+ lockLab();
+}
+function lockLab(){
+ $('lab').querySelectorAll('input,select,#compare').forEach(el=>el.disabled=comparing);
+ $('compare').textContent=comparing?'Comparing…':'Compare models';
+}
+async function compareModels(){
+ if(busy)return;
+ rememberLab();
+ const payload={...cfg(),metric:$("rankby").value,target:$('labtarget').value,task:$('labtask').value,
+  algorithms:Array.from(document.querySelectorAll('#choices :checked'),x=>x.value),
+  folds:Number($('folds').value),search:$('searchmode').value==='two'};
+ const state=$('labstate'), board=$('board');
+ experiment=null;board.replaceChildren();
+ busy=comparing=true;lockLab();renderOverview();
+ state.innerHTML='<progress></progress> Fitting shared training folds…';
+ try{
+  const data=await(await post('/api/compare',payload)).json();
+  if(!state.isConnected||dataset?.id!==payload.dataset)return;
+  recordComparison(data);experiment=data;
+  state.textContent=`${splitCaption(data.split)} · ${data.folds}-fold development CV (selection may inflate scores)   ·   ${data.train} train   ·   ${data.holdout} held out   ·   Validated ${data.validation.reduce((n,v)=>n+v.test,0)}`;
+  showRanks(data);
+ }catch(e){state.innerHTML='<span class="laberror">'+esc(e.message)+'</span>'}
+ finally{busy=comparing=false;lockLab();renderOverview()}
+}
+function showRanks(d){
+ const config=r=>Object.entries(r.params).map(([key,v])=>key+'='+((key==='max_depth'&&!v)?'unlimited':v)).join(' · ')||'Default';
+ const score=(r,i)=>[r.mean[i],r.std[i]].map(x=>d.higher?(100*x).toFixed(2)+'%':Number(x.toPrecision(4))).join(' ± ');
+ $('board').innerHTML=`<div class="labhead"><div><h2>Leaderboard</h2><small>Mean ± SD · ${d.metrics[0]} ${d.higher?'higher':'lower'} is better</small></div>
+ <button class="btn small" id="summary">Export JSON</button></div>
+ <div class="table-wrap"><table><thead><tr><th>#</th><th>Model / parameters</th><th>${d.metrics[0]} ${d.higher?'↑':'↓'}</th><th>${d.metrics[1]}</th><th>Fit total</th><th></th></tr></thead>
+ <tbody>${d.candidates.map((r,i)=>`<tr><td>${i+1}</td><td><strong>${esc(r.label)}</strong><small>${esc(config(r))}</small></td><td>${score(r,0)}</td><td>${score(r,1)}</td><td>${Math.round(1000*r.fit_seconds)} ms</td><td><button class="btn small" data-apply="${i}">Apply</button></td></tr>`).join('')}</tbody></table></div>
+ ${d.errors.map(e=>'<p class="laberror">'+esc(e)+'</p>').join('')}
+ <p>Apply sets the model and target (${esc(d.target)}). Run pipeline separately to evaluate the holdout.</p>`;
+ $('summary').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+  a.download='experiment.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ };
+ $('board').querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{
+  if(busy||experiment!==d||snapshot!==JSON.stringify(cfg()))return;
+  const r=d.candidates[Number(b.dataset.apply)],m=nodes.find(n=>n.type==='model');
+  m.params={...mk('model').params,algorithm:r.algorithm,...r.params};
+  target=d.target;selected=m.id;tabs('workflow');changed();
+  status('Applied '+r.label+' · Run pipeline to evaluate');
+ });
+}
