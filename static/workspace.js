@@ -104,7 +104,24 @@ function renderStage(){
  $('settings').append(settings);
  box.replaceChildren();settings.replaceChildren();
  $('results').classList.toggle('hidden',stage!=='evaluate'||$('workflow').classList.contains('hidden'));
+ const action=$('stageAction');
+ action.replaceChildren();
  if(stage==='load')return;
+ if(stage==='prepare'||stage==='split'){
+  const next=stage==='prepare'&&currentTask()!=='clustering'?'split':'model';
+  const button=document.createElement('button');
+  button.className='btn';button.id='continueStage';
+  button.textContent=next==='split'?'Continue to Split':'Continue to Model';
+  button.onclick=()=>{
+   goStage(next);
+   const first=next==='split'?$('setting-target'):$('setting-task');
+   first?.focus({preventScroll:true});
+  };
+  action.append(button);
+ }
+ if(stage==='model')action.textContent=currentTask()==='clustering'?
+  'Run pipeline to see groups and their sizes.':
+  'Compare models in Experiment Lab or use Run pipeline for final test results.';
  if(stage==='prepare'){
   box.innerHTML='<button class="btn small" id="resetSettings">Reset settings</button><h2>Prepare</h2><p>Check optional steps to enable them. Select a name to edit.</p>';
   $('resetSettings').onclick=resetSettings;
@@ -145,7 +162,7 @@ function renderStage(){
  renderInspector();
 }
 function targetControl(){
- return field(currentTask()==='clustering'?'Excluded target (optional)':'Target column (required)',select('target',[['',currentTask()==='clustering'?'None':'Select target'],...dataset.profile.fields.map(f=>f.name)],target),'Excluded from model inputs.');
+ return field(currentTask()==='clustering'?'Excluded target (optional)':'Target column (required)',select('target',[['',currentTask()==='clustering'?'None':'Select target'],...dataset.profile.fields.map(f=>f.name)],target),currentTask()==='clustering'?'Leave blank to use all eligible columns.':'Choose the outcome you want to predict. Studio removes it from the inputs.');
 }
 function updateSetting(el,n){
  const k=el.dataset.key,value=el.value;

@@ -57,7 +57,7 @@ class ScoreTests(unittest.TestCase):
         for bad in [dict(x=3),dict(tier='A',x='abc'),dict(tier='B',x='NaN'),
                     dict(x=1,tier='A',status='Stay')]:
             self.score(400,values=bad)
-        for csv in ['x\n1','tier,x,x\nA,2,3','x,tier\n12,Z\nnull,B','x,tier\n'+'2,A\n'*501]:
+        for csv in ['x\n1','tier,x,x\nA,2,3','x,tier\n12,Z\nnull,B','x,tier\n'+'2,A\n'*10001]:
             self.score(400,csv=csv)
         r=self.score(values=dict(x=None,tier='new'))
         self.assertEqual(len(r['warnings']),2)

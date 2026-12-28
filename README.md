@@ -1,4 +1,4 @@
-# Visual ML Studio · v0.14.0
+# Visual ML Studio · v0.15.0
 
 Build a machine-learning workflow in your browser without writing code. Explore a CSV, prepare columns, compare models and export a report or reproducible notebook. FastAPI runs pandas, NumPy and scikit-learn on your computer. The app requires no API key and sends no data to an external model.
 
@@ -44,7 +44,7 @@ On macOS/Linux, use `python3 -m venv .venv`, `.venv/bin/python -m pip install -r
 
 ## Limits and safety
 
-- CSV up to 25 MB, 100,000 rows and 200 columns. Correlations are limited to 24 numeric fields, preview to 40 rows, high-cardinality encoding to 500 levels. The local session holds at most 4 datasets in memory; restarting clears them. Do not expose the localhost service to the public internet.
+- CSV up to 25 MB, 100,000 rows and 200 columns. Correlations are limited to 24 numeric fields, preview to 40 rows, high-cardinality encoding to 500 levels across fitted inputs. The local session holds at most 4 datasets in memory; restarting clears them. Do not expose the localhost service to the public internet.
 - No combined time-and-group split, gap, dataset persistence, fitted model export or arbitrary search grids.
 - The pipeline reports holdout and optional CV separately. Repeatedly choosing a model based on holdout scores can overfit the holdout. Examine leakage, imbalance, and class counts before trusting results.
 - All chart labels are escaped; no CSV formula is executed in the browser/backend. Review sensitive CSV content before exporting.
@@ -72,7 +72,7 @@ Use macro recall in Experiment Lab to give classes equal importance. For a binar
 
 Run history keeps the last 20 entries in the current page, one per evaluation or successful CV candidate. Clear history before saving if desired. Existing downloads remain unchanged. Only the current workflow is restorable. History entries are not individual workflow backups.
 
-The file contains plain JSON (format 1, Studio 0.14.0, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.13.9 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
+The file contains plain JSON (format 1, Studio 0.15.0, up to 512 KiB). Imported CSV projects require an exact byte match including line endings. CSV projects from 0.13.2 through 0.14.0 can reopen against matching bytes. Earlier uploaded-data projects cannot prove that match. Keep them with their original Studio version and recreate the workflow after checking types. Older built-in sample projects can open if their schema and fingerprint still match. It includes schema, a fingerprint of parsed values, order and original uploaded bytes, applied settings, package versions and aggregate history. It excludes raw rows, model objects, sample predictions and session handles. Column names, filter literals and class labels can be sensitive. Keep files private and use trusted sources. The fingerprint checks dataset compatibility, not authorship. Different parser or dependency versions can affect matching or results. v0.7 exported notebooks and summaries lack the full project format and cannot be imported.
 
 ## Working with stages
 
@@ -104,7 +104,7 @@ Select Split in a supervised workflow. Choose the strategy and key. The preview 
 3. Edit raw inputs, use Missing for nulls, then Predict. Reset restores the loaded row. Fields include inputs used in cleaning rules, even if only used to filter. The target is excluded. Cleaning, filters and calendar derivations run again before selecting columns. Duplicate removal is a dataset preparation step and is not applied to scoring records. Missing values require a fitted imputer when used by the model. Unseen categories are ignored by the fitted encoder and flagged. Missing and out-of-domain warnings deserve review.
 4. Compare numeric predictions or predicted classes and class probabilities. For an applied binary policy the positive class triggers at or above its cutoff, even below 50%. Otherwise the original estimator chooses the class. Percentage point differences use unrounded scores. Probabilities may be uncalibrated.
 5. Vary one input substitutes up to seven observed numeric values or eight frequent non-null categories from retained training records. Other raw inputs stay fixed and dependent fields are recomputed. Differences use the current scenario, with the policy class or original baseline class for classification. Filtered variants report errors. This is a local sensitivity check, not a causal claim or SHAP. Marginal ranges cannot establish whether combinations are realistic.
-6. Score a separate CSV accepts UTF-8 comma-separated text, at most 500 records and 500 KiB. Use exactly the listed raw headers once each, in any order. No target or generated columns. Empty cells mean missing. Values are capped at 4,096 characters. Numeric input follows the source type. The first rejected record stops the batch. Download includes one-based record numbers in input order, predictions, available probabilities and notices, without source features. Formula-like text is prefixed with an apostrophe. The original dataset is unchanged.
+6. Score a separate CSV accepts UTF-8 comma-separated text, at most 10,000 records, 250,000 input cells and 4 MiB. Use exactly the listed raw headers once each, in any order. No target or generated columns. Empty cells mean missing. Values are capped at 4,096 characters. Numeric input follows the source type. Invalid input stops the batch. Cleaning filters preserve record numbers with Excluded status and blank scores. The API requires keep_exclusions=true for this behavior. The JSON request limit is 10 MiB and the score and notice budget is 8 MiB. Download includes one-based record numbers in input order, predictions, available probabilities and notices, without source features. Formula-like text is prefixed with an apostrophe. The original dataset is unchanged.
 
 Use one local server process. No prediction row triggers fitting. Notebook export still reproduces evaluation, not interactive scenario history.
 
@@ -174,6 +174,7 @@ Install `httpx` for FastAPI TestClient. For optional browser checks, install `pl
 python tests/browser_import.py
 python tests/browser_stages.py
 python tests/browser_tasks.py
+python tests/browser_business.py
 python tests/browser_recommendation.py
 ```
 

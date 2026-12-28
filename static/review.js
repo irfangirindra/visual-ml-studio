@@ -6,7 +6,13 @@ function business(r){
  if(p.confusion){
   const labels=p.confusion.labels;
   html+=metrics(first.map(k=>[k,m[k]]));
-  html+='<section class="result-section"><h3>Per-class performance · holdout</h3>'+
+  if(labels.length===2){
+   const k=labels.indexOf(r.positive_class),cm=p.confusion.values;
+   const hit=cm[k][k],falseAlerts=cm[1-k][k],missed=cm[k][1-k];
+   html+='<p>For <strong>'+esc(labels[k])+'</strong>, '+hit+' of '+(hit+falseAlerts)+' alerts were correct (precision). The model found '+hit+' of '+(hit+missed)+' actual cases (recall). '+falseAlerts+' false alerts · '+missed+' missed cases.</p>';
+   if(!hit&&!falseAlerts)html+='<p>No alerts were issued for this class. Precision is undefined.</p>';
+  }
+  html+='<section class="result-section"><h3 id="classPerformance">Per-class performance · holdout</h3>'+
    (labels.length===2?'<p>Positive class: <b>'+esc(r.positive_class)+'</b>. Each row treats its class as positive.'+(m['Average precision']!=null?' Average precision summarizes precision across recall levels.':'')+'</p>':'')+
    table(['Class','Precision','Recall','F1','Support'],labels.map((label,i)=>{
     const row=p.confusion.values[i], support=row.reduce((a,b)=>a+b,0), hits=row[i];
@@ -16,8 +22,14 @@ function business(r){
  }
  if(r.balance)html+='<section class="result-section"><h3>Training distribution · '+(r.balance.method==='balanced'?'Balanced weights':'No weighting')+'</h3>'+balanceMarkup(r.balance)+'</section>';
  if(!p.confusion)html+=metrics(details);
- if(p.importance)html+='<section class="result-section"><h3>Feature importance · holdout permutation</h3>'+barChart(p.importance,'value')+
- '<p>Mean '+(p.confusion?'accuracy loss':'MAE increase')+' over 3 shuffles. Negative means the shuffle improved the score. Predictive association only, not causation or a reason to remove a feature.</p></section>';
+ if(p.importance?.length){
+  const top=p.importance[0],unit=p.confusion?'accuracy loss in percentage points':'increase in mean absolute error in target units';
+  const bars=p.importance.map(x=>({...x,value:x.value*(p.confusion?100:1)}));
+  html+='<section class="result-section"><h3 id="importanceHeading">Feature importance · holdout permutation</h3>'+
+   '<p>'+(top.value>0?'Shuffling <strong>'+esc(top.label)+'</strong> gave the largest measured score loss.':'No shuffle reduced performance on average.')+
+   ' Bars show the average '+unit+' across three shuffles.</p>'+barChart(bars,'value')+
+   '<p>Negative values mean the score improved after shuffling. Related fields can mask one another. This measures model reliance, not causation. Keep the holdout separate from feature selection.</p></section>';
+ }
  if(r.train_rows)html+='<button class="btn" onclick="featureReview()">Feature Review · training data</button>';
  if(p.confusion)html+='<h3 style="margin-top:18px">Additional metrics</h3>'+metrics(details);
  return html
@@ -33,12 +45,13 @@ async function featureReview(){
   const items=d.items.sort((a,b)=>b.reasons.length-a.reasons.length);
   pane.innerHTML=`<div class="labhead"><h2>Feature Review</h2><button class="btn" id="returnFlow">Back to ${stage==='evaluate'?'Evaluate':'Prepare'}</button></div>
   <p>${d.rows} training rows · Target excluded: ${esc(target)} · ${esc(splitCaption(d.split))}</p>
-  <p>Checked inputs stay in the model. Flags are prompts for investigation, not proof of leakage. Compare changes using CV.</p>
+  <p>Uncheck a field to exclude it, then apply your selection. Suggestions use training rows only. Test changes in Experiment Lab before checking the final holdout.</p>
   <div class="table-wrap"><table><thead><tr><th>Use</th><th>Feature</th><th>Suggestion</th><th>Evidence</th></tr></thead><tbody>
-  ${items.map(x=>`<tr><td><input type="checkbox" aria-label="Use ${esc(x.name)}" ${(!cols.length?defaultInput(x.name):cols.includes(x.name))?'checked':''}></td><td>${esc(x.name)}</td><td>${x.advice}</td><td>${x.reasons.map(esc).join('<br>')||'No flags'}</td></tr>`).join('')}
+  ${items.map(x=>`<tr><td><input type="checkbox" aria-label="Use ${esc(x.name)}" ${(!cols.length?defaultInput(x.name):cols.includes(x.name))?'checked':''}></td><td>${esc(x.name)}</td><td>${esc(x.advice)}</td><td>${x.reasons.map(esc).join('<br>')||'No flags'}</td></tr>`).join('')}
   </tbody></table></div><p>Missing ≥ 40% · Pairwise |r| ≥ 0.95 on up to 2,000 training rows</p>
   <button class="btn primary" id="useCols">Apply to Select Features</button> <button class="btn" id="allCols">Select all</button>`;
   $('returnFlow').onclick=()=>tabs('workflow');
+  pane.querySelector('h2').append(infoButton('review','feature review'));
   const boxes=[...pane.querySelectorAll('input')];
   pane.onchange=()=>analysisDirty=true;
   $('allCols').onclick=()=>{analysisDirty=true;boxes.forEach(b=>b.checked=true)};

@@ -1,3 +1,10 @@
+## v0.15.0 — Batch scoring and business guidance
+
+- Score up to 10,000 records in bounded chunks. Retain filtered records with explicit status and no score.
+- Compare macro precision and recall on training folds. Explain false alerts, misses and feature reliance. Review identifiers and possible leakage before choosing inputs.
+- Count categories on fitting rows. Keep holdout-only categories out of model comparison eligibility.
+- Add synthetic subscription and shipping walkthroughs and a local benchmark.
+
 ## v0.14.0 — Fixed workflow stages
 
 - Move directly between Load, Prepare, Split, Model and Evaluate & Predict. Checklist settings open in place. Dragging is reserved for importing files.

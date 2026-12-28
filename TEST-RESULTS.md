@@ -1,3 +1,21 @@
+# Visual ML Studio v0.15.0
+
+Built from private main 9383d3e. The v0.14.0 Git bundle remains available for rollback.
+
+75 unittest cases passed, including exactly 10,000 rows, 250,000 cells and 4 MiB together. Changing only holdout categories and missing values left the tested training fold scores unchanged.
+
+All five Chromium scripts passed through run.py on Linux. Synthetic subscription data included 103 churn events in 1,200 rows. At 1440, 820 and 390 px the exported CSV retained 9,565 predictions and 435 excluded rows in order. Checked schema failures, ID review, drift, unseen categories, recommendation, missing values, project restore, thresholds, delivery regression and clustering.
+
+Three loopback runs of tests/measure_batch.py with logistic regression gave these median HTTP times. Install psutil and httpx for this optional test and set VML_PID and VML_PORT to the local server process and port.
+
+| Records | Columns | CSV bytes | Median seconds |
+|---:|---:|---:|---:|
+|500|6|12525|0.062|
+|10000|6|250796|0.958|
+|10000|25|3906171|1.912|
+
+Highest sampled server RSS was 193.6 MiB. Largest within-request increase was 26.2 MiB. Sampling every 5 ms can miss peaks. Browser memory was excluded. These are local measurements for one model. Physical devices, native Safari, Firefox and Windows were not tested for this release.
+
 # v0.14.0 — Fixed stages
 
 Tested tracked source in a clean directory, served on loopback by `python run.py`. Used generated CSVs and the bundled examples. No private datasets, external model calls or deployment.

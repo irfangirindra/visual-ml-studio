@@ -7,9 +7,15 @@ function invalidatePrediction(){
 }
 function signed(v){return (v>0?'+':'')+format(v)}
 function pp(n){return (n>0?'+':'')+Number((n*100).toFixed(2))}
-function scoreTable(d,rows){
- const labels=d.classes.map(x=>'P('+x+')');
- return table(['Record','Prediction',...labels,'Notices'],rows.map((r,i)=>[i+1,r.value,...(r.probabilities||[]).map(pct),d.notes[i].join(' ')]))
+// One output row for every input record, including ineligible rows.
+function scoreRows(d,preview){
+ const labels=d.classes.map(c=>'P('+c+')');
+ const data=preview?d.rows.slice(0,5):d.rows;
+ return [['Record','Prediction',...labels,'Notices','Status'],...data.map((r,i)=>[
+  i+1,r.value??'',
+  ...labels.map((_,k)=>r.probabilities?preview?pct(r.probabilities[k]):r.probabilities[k]:''),
+  d.notes[i].join(' '),r.excluded?'Excluded':'Scored'
+ ])]
 }
 function downloadScores(d){
  const quote=v=>{
@@ -17,9 +23,11 @@ function downloadScores(d){
   if(typeof v==='string'&&/^\s*[=+@-]/.test(s))s="'"+s;
   return '"'+s.replaceAll('"','""')+'"'
  };
- const rows=[['record','prediction',...d.classes.map(c=>'P('+c+')'),'notices'],...d.rows.map((r,i)=>[i+1,r.value,...(r.probabilities||[]),d.notes[i].join(' ')])];
+ const [header,...rows]=scoreRows(d,false);
+ header[0]='record';header[1]='prediction';header[header.length-2]='notices';header[header.length-1]='status';
+ const csv=[header,...rows].map(row=>row.map(quote).join(',')).join('\r\n');
  const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
  a.download='predictions.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 function openPredict(){
@@ -45,7 +53,7 @@ function openPredict(){
   }catch(e){
    if(!current(rev))return;
    $('scoring').textContent=e.message;
-   if('csv' in params&&$('batchResult'))$('batchResult').textContent=e.message;
+
    if(/expire|workflow changed/i.test(e.message))$('scenario').replaceChildren()
   }
  }
@@ -62,17 +70,21 @@ function openPredict(){
    <datalist id="samples${i}">${f.examples.map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist>
    <label class="nullBox"><input type="checkbox" id="null${i}" ${blank?'checked':''}>Missing</label></div>`
   }).join('');
-  $('scenario').innerHTML=`<div class="scenarioGrid"><section class="labbox"><h3>Raw inputs</h3>
+  $('scenario').innerHTML=`
+   <details class="result-section" id="batchPanel"><summary>Score a separate CSV</summary>
+   <p>Use the raw columns below in any order. Omit the target and generated columns. Empty cells count as missing.</p>
+   <p class="batchSchema">${d.fields.map(f=>esc(f.name)).join(' · ')}</p>
+   <label for="batchFile">Choose a UTF-8 CSV</label>
+   <input type="file" id="batchFile" accept=".csv,text/csv" aria-describedby="batchHelp">
+   <p id="batchHelp">Up to 10,000 records, 250,000 input cells and 4 MiB. Filtered records stay in order with an Excluded status and no score. Invalid inputs stop the file.</p>
+   <div id="batchResult" role="status"></div></details>
+   <div class="scenarioGrid"><section class="labbox"><h3>Raw inputs</h3>
    <small>Source row ${source} · Cleaning runs before scoring</small><div id="rawFields">${fields}</div>
    <div class="rulebar"><button id="resetRow" class="btn">Reset</button><button class="btn primary" id="simulate">Predict</button></div></section>
    <section id="comparison"></section></div>
    <section class="result-section"><div class="labhead"><h3>Vary one input</h3>
    <select id="vary" aria-label="Vary one input">${d.fields.map((f,i)=>`<option value="${i}">${esc(f.name)}</option>`).join('')}</select></div>
    <div id="sweep"></div><small>Training values with other inputs fixed. Correlated inputs may form unrealistic combinations. This measures model sensitivity, not causality or SHAP.</small></section>
-   <details class="result-section"><summary>Score a separate CSV</summary>
-   <p>UTF-8 · Up to 500 records, 500 KiB · Empty cells mean missing. Use only these headers in any order.</p>
-   <p>${d.fields.map(f=>esc(f.name)).join(' · ')}</p>
-   <input type="file" id="batchFile" accept=".csv"><div id="batchResult"></div></details>
    <small>Model inputs after cleaning: ${d.features.map(esc).join(' · ')}. Uses the fitted training transforms without learning from these rows.</small>`;
   $('rawFields').oninput=()=>{
    predictionRevision++;
@@ -95,20 +107,33 @@ function openPredict(){
   }
   $('resetRow').onclick=()=>load(source);
   $('simulate').onclick=$('vary').onchange=update;
-  $('batchFile').onchange=async()=>{
-   const file=$('batchFile').files[0], area=$('batchResult');
-   predictionRevision++;
-   area.textContent='';
+  $('batchFile').onclick=e=>{e.target.value=''};
+  $('batchFile').onchange=async event=>{
+   const input=event.target,file=input.files[0],area=$('batchResult');
+   area.replaceChildren();
    if(!file)return;
-   if(file.size>512000){area.textContent='Maximum size is 500 KiB.';return}
+   if(!/\.csv$/i.test(file.name)||!file.size){area.textContent='Choose a nonempty CSV file.';return}
+   if(file.size>4194304){area.textContent='Maximum size is 4 MiB. Split the file.';return}
+   input.disabled=true;
+   area.textContent='Checking and scoring locally…';
    try{
-    const csv=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
-    if(!area.isConnected||file!==$('batchFile').files[0])return;
-    query({csv},r=>{
-     area.innerHTML='<p>'+r.rows.length+' predictions · First '+Math.min(5,r.rows.length)+' shown</p>'+scoreTable(r,r.rows.slice(0,5))+'<button class="btn" id="saveScores">Download CSV</button>';
-     $('saveScores').onclick=()=>downloadScores(r)
-    })
-   }catch{area.textContent='Select a valid UTF-8 CSV.'}
+    const csv=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+    if(!area.isConnected||handle!==predictionHandle)return;
+    const r=await(await post('/api/predict',{handle,workflow:cfg(),csv,keep_exclusions:true})).json();
+    if(!area.isConnected||handle!==predictionHandle)return;
+    const [header,...rows]=scoreRows(r,true);
+    // Keep status visible beside record number even when probabilities need scrolling.
+    for(const row of [header,...rows])row.splice(1,0,row.pop());
+    const flagged=r.notes.filter((notes,i)=>!r.rows[i].excluded&&notes.length).length;
+    area.innerHTML='<p>'+esc(file.name)+' · '+(r.rows.length-r.excluded)+' scored · '+r.excluded+
+     ' excluded · '+flagged+' scored with notices</p><button class="btn" id="saveScores">Download CSV</button>'+
+     '<p>Showing '+rows.length+' of '+r.rows.length+' records. The download keeps all record numbers and omits source inputs.</p>'+table(header,rows);
+    $('saveScores').onclick=()=>downloadScores(r)
+   }catch(e){
+    area.textContent=e instanceof TypeError?'Could not read the file or reach Studio. Check UTF-8 encoding and the local server.':e.message
+   }finally{
+    input.disabled=false
+   }
   };
   show(d)
  }

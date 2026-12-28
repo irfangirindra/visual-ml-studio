@@ -8,8 +8,8 @@ function weightedLab(){return nodes.some(n=>n.type==='balance'&&n.params.method=
 const metricGoals = {
  'Accuracy':'Count all correct predictions equally. Common classes can dominate.',
  'Weighted F1':'Balance precision and recall within each class, weighted by class frequency.',
- 'Macro precision':'Give each class equal weight when measuring how often its predicted labels are correct.',
- 'Macro recall':'Give each class equal weight when measuring how many of its actual cases are found.',
+ 'Macro precision':'When false alerts are costly, compare how often predicted labels are correct. Each class counts equally.',
+ 'Macro recall':'When misses are costly, compare how many actual cases each model finds. Each class counts equally.',
  'MAE':'Minimize average absolute error in target units.',
  'RMSE':'Penalize large misses more heavily than MAE.'
 };
@@ -94,10 +94,11 @@ function recommendationCard(r){
  return `<section class="labbox" id="recommendation" tabindex="-1" aria-labelledby="recTitle" aria-describedby="recScore recReason">
   <h2 id="recTitle">Model recommendation · ${esc(r.metric)}</h2>
   <p id="recScore">${esc(r.winner.summary)}</p>
-  <p id="recReason">${esc(r.reason)}</p>
+  <p id="recReason">${esc(r.reason)} ${esc(r.guidance)}</p>
+  ${r.macro_comparison.length?`<p>${r.macro_comparison.map(row=>esc(row.rank===1?r.winner.name:next.name)+' · precision '+(100*row.precision).toFixed(1)+'% · recall '+(100*row.recall).toFixed(1)+'%').join('<br>')}<br>These averages give each class equal weight across validation folds. For a two-class target, compare alerts and misses in Threshold Lab.</p>`:''}
   ${next?`<p>${esc(next.summary)} <br>${esc(r.metric)} gap · ${esc(next.gap)}. ${esc(next.paired)}</p>`:''}
   ${alt?`<p><strong>Simpler option</strong> · ${esc(alt.name)} (${esc(alt.gap)}). It falls ${esc(r.margin_rule)}. ${esc(alt.rationale)}</p>`:''}
-  <p class="recNote">${r.higher_is_better?'pp = percentage points. ':''}${esc(r.limitations)}</p>
+  <p class="recNote">Each fold tests the model on a different part of the training data. ${r.higher_is_better?'pp = percentage points. ':''}${esc(r.limitations)}</p>
   <p><span class="compactHint">Scroll the table to the right. </span>Choose <strong>Apply</strong> below, then <strong>Run pipeline</strong> for the final holdout evaluation.</p>
  </section>`;
 }

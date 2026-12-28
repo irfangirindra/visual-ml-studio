@@ -56,5 +56,26 @@ def inspect_features(df,nodes,target):
                 flags.append(f'Check availability at prediction · target r = {x.corr(y):.4f}')
             elif re.search(r'(^|[_ -])(outcome|label|target|post|future|result)($|[_ -])',col,re.I):
                 flags.append('Possible post-outcome field · check source timestamp')
-        items.append(dict(name=col, reasons=flags, advice='Drop candidate' if unique<=1 else 'Review' if flags else 'Keep'))
+        text=not pd.api.types.is_numeric_dtype(x)
+        if text and unique>100:
+            flags.append(f'{unique} categories in training')
+        if unique<=1:
+            advice='Exclude if this field has no useful variation.'
+        elif any('matches target' in flag for flag in flags):
+            advice='Exclude until you verify this value was known before the outcome.'
+        elif any('identifier' in flag for flag in flags):
+            advice='Exclude record IDs. For repeat customers, consider a grouped split.'
+        elif any('Exact duplicate' in flag for flag in flags):
+            advice='Keep one copy and check which source is reliable.'
+        elif any('post-outcome' in flag or 'availability' in flag for flag in flags):
+            advice='Check the timestamp. Exclude fields recorded after the decision.'
+        elif text and unique>100:
+            advice='Check whether these categories repeat. Encoding allows 500 levels in total.'
+        elif x.isna().mean()>=.4:
+            advice='Check why values are missing. Compare imputation with exclusion.'
+        elif flags:
+            advice='Compare with and without this input on training folds.'
+        else:
+            advice='No automatic flag. Verify availability before prediction.'
+        items.append(dict(name=col, reasons=flags, advice=advice))
     return dict(split=plan["summary"],rows=len(X),items=items)

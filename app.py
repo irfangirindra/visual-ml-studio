@@ -4,6 +4,7 @@ from collections import OrderedDict
 import io,json,threading
 import pandas as pd
 from fastapi import FastAPI, Request, UploadFile, File, HTTPException
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sklearn.datasets import load_iris, load_diabetes, load_wine
@@ -11,7 +12,7 @@ from mlcore import read_source,profile,run_pipeline,MODELS,LABELS
 from threshold import guard,validate
 
 ROOT=Path(__file__).resolve().parent
-app=FastAPI(title='Visual ML Studio',version='0.14.0',docs_url=None,redoc_url=None)
+app=FastAPI(title='Visual ML Studio',version='0.15.0',docs_url=None,redoc_url=None)
 app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
 datasets=OrderedDict()
 source_csv={}
@@ -155,6 +156,22 @@ def threshold(payload:dict):
         train_lock.release()
 
 @app.post('/api/predict')
+async def predict_request(request:Request):
+    # Bound the JSON envelope before decoding it. CSV limits apply to decoded text.
+    data=bytearray()
+    async for part in request.stream():
+        if len(data)+len(part)>10*1024**2:
+            raise HTTPException(413,'Prediction request exceeds 10 MiB. Split the file.')
+        data.extend(part)
+    try:
+        payload=json.loads(data)
+    except (ValueError,RecursionError):
+        raise HTTPException(400,'Invalid prediction request.')
+    if not isinstance(payload,dict):
+        raise HTTPException(400,'Expected a prediction request object.')
+    return await run_in_threadpool(predict,payload)
+
+
 def predict(payload:dict):
     if not train_lock.acquire(False):
         raise HTTPException(409,'A training or scoring job is running. Try again.')
@@ -173,7 +190,7 @@ def predict(payload:dict):
                 if isinstance(exc,ReviewError):raise
                 raise HTTPException(400,'Check the recent CSV against the fitted feature schema.')
         if 'csv' in payload:
-            return prediction.batch(df,state,payload['csv'])
+            return prediction.batch(df,state,payload['csv'],payload.get('keep_exclusions',False))
         return prediction.predict(df,state,payload)
     except HTTPException:
         raise

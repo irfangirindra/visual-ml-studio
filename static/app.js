@@ -62,10 +62,10 @@ function renderInspector(){
  if(n.type==='impute')body=field('Numeric strategy',select('numeric',[['median','Median'],['mean','Mean'],['most_frequent','Most frequent']],p.numeric),'Categorical inputs use the most frequent value.');
  if(n.type==='encode')body='<p class="description">One-hot encode categorical inputs. Unseen categories at test time are safely ignored. Numeric features pass through unchanged.</p>';
  if(n.type==='scale')body=field('Method',select('method',[['standard','Standard (z-score)'],['minmax','Min–max'],['robust','Robust (IQR)']],p.method),'Applies to numeric features only.');
- if(n.type==='split')body='<p>Required for classification and regression. Choose a target here or in Model.</p>'+targetControl()+splitControls(p)+'<div id="splitView"></div>';
+ if(n.type==='split')body='<p>Reserve rows for a final test. For future events choose Chronological. For repeat customers, group by ID.</p>'+targetControl()+splitControls(p)+'<div id="splitView"></div>';
  if(n.type==='model'){
   const task=currentTask();
-  body=field('Task',select('task',[['classification','Classification'],['regression','Regression'],['clustering','Clustering']],task))
+  body=field('Task',select('task',[['classification','Classification'],['regression','Regression'],['clustering','Clustering']],task),'Predict a label with classification, an amount with regression, or find groups with clustering.')
    +targetControl()+field('Algorithm',select('algorithm',Object.entries(models).filter(([,m])=>m.task===task).map(([key,m])=>[key,m.label]),p.algorithm));
   if(task==='clustering')body+='<p class="description">Split skipped. Clusters describe all prepared rows. No holdout or prediction scores.</p>';
   if(/^(rf_|gb_)/.test(p.algorithm))body+=field('Number of estimators',num('n_estimators',p.n_estimators,10,500));
@@ -80,7 +80,7 @@ function renderInspector(){
   if(currentTask()==='classification'){
    const ok=canWeight(p.algorithm);
    body+=field('Class weights',select('weight',[['none','None'],['balanced','Balanced']],step('balance')?.params.method||'none'),
-    ok?'Balanced weights are recalculated on each training fold.':'Available with Logistic Regression, Random Forest, Decision Tree and SVC.');
+    ok?'Balanced gives rare classes more weight in each training fold. Check for extra false alerts.':'Available with Logistic Regression, Random Forest, Decision Tree and SVC.');
    if(step('balance'))body+='<div id="balancePreview" aria-live="polite"></div>';
   }
 
@@ -156,7 +156,9 @@ function renderResults(){
  $('result').innerHTML='<button id="reportBtn" class="btn" style="float:right;margin-left:6px" onclick="previewReport()" '+(reportId?'>Business report':'disabled>Report unavailable')+'</button>'+'<h2>'+esc(r.model)+' <span class="tag">'+esc(r.task.toUpperCase())+'</span></h2><p class="description">'+r.rows.toLocaleString()+' rows · '+r.features.length+' input features'+(r.train_rows?' · '+r.train_rows+' train / '+r.test_rows+' test':'')+'</p>'+
  (r.split?'<p class="description">'+esc(splitCaption(r.split))+'</p>':'')+(reportId?'<button class="btn" id="aiExport" onclick="exportReview()">Export for AI Review</button> ':'')+(predictionHandle?'<button class="btn" id="stabilityBtn" onclick="openStability()">Feature stability</button>':'<p>Feature stability requires a supervised model.</p>')+business(r)+
  '<div class="chartgrid">'+(p.confusion?'<section class="result-section"><h3>Confusion matrix · actual × predicted</h3>'+heat(p.confusion.labels,p.confusion.values)+'</section>':'')+(p.roc?'<section class="result-section"><h3>ROC curve</h3>'+rocPlot(p.roc)+'</section>':'')+(p.scatter?'<section class="result-section"><h3>'+(r.task==='clustering'?'PCA cluster projection':'Actual vs predicted')+'</h3>'+plotScatter(p.scatter)+'</section>':'')+(p.residuals?'<section class="result-section"><h3>Residual analysis</h3>'+plotScatter(p.residuals)+'</section>':'')+(p.clusters?'<section class="result-section"><h3>Cluster sizes</h3>'+barChart(p.clusters)+'</section>':'')+
- '</div>'+r.warnings.map(w=>'<div class="warning">'+esc(w)+'</div>').join('')
+ '</div>'+r.warnings.map(w=>'<div class="warning">'+esc(w)+'</div>').join('');
+ $('classPerformance')?.append(infoButton('precision','precision and recall'));
+ $('importanceHeading')?.append(infoButton('importance','feature importance'));
 }
 $('run').onclick=async()=>{
  if(!canLeaveAnalysis())return;
@@ -178,6 +180,9 @@ $('run').onclick=async()=>{
   field.setAttribute('aria-invalid','true');
   field.insertAdjacentHTML('afterend','<span class="targetError" role="alert">Choose a target column.</span>');
   field.focus()
+ }else if(original===JSON.stringify(cfg())&&e.message.includes('500 categories')){
+  goStage('prepare',step('select_features')?'select_features':undefined);
+  $('edit-select_features').focus();
  }else $('status').focus()}finally{busy=false;renderOverview()}};
 $('export').onclick=async()=>{try{const blob=await(await post('/api/notebook',cfg())).blob();const a=document.createElement('a');let url=URL.createObjectURL(blob);a.href=url;a.download='visual-ml-workflow.ipynb';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status('Notebook exported · Download source CSV from Load')}catch(e){status(e.message,'error')}};
 

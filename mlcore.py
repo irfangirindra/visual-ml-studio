@@ -533,8 +533,13 @@ def run_pipeline(df, nodes, target=None, *, training_partition=False, fitted=Non
     if ncols: X=X.astype({c:float for c in ncols})
     for c in ccols: X[c]=X[c].map(lambda v: str(v) if pd.notna(v) else np.nan)
     if ccols and 'encode' not in cfg: raise ValueError('In Prepare, enable One-hot encode or exclude the categorical columns.')
-    if X.isna().any().any() and 'impute' not in cfg: raise ValueError('In Prepare, enable Impute nulls or remove missing inputs.')
-    if ccols and sum(X[c].nunique() for c in ccols)>500: raise ValueError('Too many categorical levels (limit 500). Remove ID-like columns before encoding.')
+    # Validation and model selection must not depend on categories found only in the holdout.
+    fit_rows=X if task=='clustering' else X.loc[Xtr.index]
+    required=fit_rows if training_partition else X
+    if 'impute' not in cfg and required.isna().any().any():
+        raise ValueError('In Prepare, enable Impute nulls or remove missing inputs.')
+    if ccols and sum(fit_rows[c].nunique() for c in ccols)>500:
+        raise ValueError('More than 500 categories across fitted inputs. In Prepare, open Select features and review ID-like columns before encoding.')
     transformers=[]
     if ncols:
         ns=[]

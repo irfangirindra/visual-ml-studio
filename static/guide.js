@@ -47,6 +47,7 @@ const families={
 for(const [id,[name,use,avoid]] of Object.entries(families))topics[id]=[name,use,'',avoid];
 function infoButton(key,name){
  const b=document.createElement('button');b.type='button';b.className='infoBtn';b.textContent='i';
+ b.title=topics[key]?.[1]||'Help for '+name;
  b.setAttribute('aria-label','Help for '+name);b.onclick=()=>guide(key);return b
 }
 function addNodeHelp(n){

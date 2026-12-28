@@ -76,7 +76,23 @@ def recommend(rows, metric, folds, failures):
                 alternative = dict(rank=rank, gap=gap(row), name=describe(row, rank, higher)['name'],
                                    rationale='Linear coefficients may be easier to inspect, but encoding and correlated inputs can complicate interpretation.')
             break  # Later linear candidates cannot be closer in the same ranking.
+    guidance = {
+        'Accuracy':'Common outcomes count more often. Check recall if rare misses are costly.',
+        'Macro recall':'This ranking favors finding actual cases across classes. Check precision for the cost of false alerts.',
+        'Macro precision':'This ranking favors correct alerts across classes. Check recall for cases missed.',
+        'Weighted F1':'Common classes carry more weight. Check rare-class performance separately.',
+        'MAE':'Each absolute miss counts in target units. Compare RMSE if large misses matter more.',
+        'RMSE':'Large errors count more heavily. Compare MAE for the average size of a miss.'
+    }[metric]
+    if not higher:
+        guidance += f' The winning validation error was {value:.5g} target units.'
+    diagnostics=[]
+    for rank,row in enumerate(rows[:2],1):
+        pair=row.get('macro',{})
+        if higher and all(number(pair.get(k)) and pair[k]<=1 for k in ('precision','recall')):
+            diagnostics.append(dict(rank=rank,precision=pair['precision'],recall=pair['recall']))
     return dict(metric=metric, higher_is_better=higher, folds=folds, winner=winner,
+                guidance=guidance, macro_comparison=diagnostics,
                 tied_ranks=ties, reason=reason, runner_up=comparison, alternative=alternative,
                 margin=margin, margin_rule=rule, failures=failures,
                 limitations=('SD describes variation across folds, not statistical significance. '

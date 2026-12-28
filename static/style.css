@@ -580,3 +580,16 @@ body:not(.blank) .workspace{display:flex;flex-direction:column;min-height:0;flex
  .context>div:first-child{flex:1}
  #settings .prepRow .infoBtn{min-width:26px}
 }
+
+/* Workflow guidance and batch delivery use the existing controls and palette. */
+#stageAction:not(:empty){margin:16px 0;text-align:right;color:var(--muted);line-height:1.5}
+#batchPanel label{display:block;font-weight:600;margin:12px 0 6px}
+#batchPanel .batchSchema{font-size:14px;color:var(--text);overflow-wrap:anywhere}
+#batchResult:not(:empty){margin-top:16px}
+#batchPanel summary{padding-block:6px}
+#review td:nth-child(3){white-space:normal;min-width:190px;max-width:340px;line-height:1.45}
+@media(max-width:850px){
+ #batchPanel summary,#saveScores,#continueStage,#predict #batchFile{min-height:44px}
+ #batchPanel summary{padding-block:12px}
+ #stageAction:not(:empty){text-align:left}
+}

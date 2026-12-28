@@ -68,7 +68,7 @@ def benchmark(df, name, payload):
     with threadpool_limits(limits=1):
         for key in keys:
             for params in presets(key)[:2 if search else 1]:
-                scores, seconds = [], 0.
+                scores, diagnostics, seconds = [], [], 0.
                 try:
                     for train, valid in folds:
                         if perf_counter() >= deadline:
@@ -89,6 +89,8 @@ def benchmark(df, name, payload):
                         else:
                             values = {'RMSE':np.sqrt(mean_squared_error(truth,pred)),
                                       'MAE':mean_absolute_error(truth,pred)}
+                        if classification:
+                            diagnostics.append([values['Macro precision'],values['Macro recall']])
                         scores.append([values[m] for m in metrics])
                     if not np.isfinite(scores).all():
                         raise ValueError('Non-finite metric.')
@@ -98,6 +100,8 @@ def benchmark(df, name, payload):
                     rows.append(dict(label=LABELS[key], algorithm=key, params=params, fit_seconds=seconds,
                                      mean=mean.tolist(), std=std.tolist(),
                                      scores=np.asarray(scores).tolist()))
+                    if classification:
+                        rows[-1]['macro']=dict(zip(('precision','recall'),np.mean(diagnostics,axis=0).tolist()))
                 except (ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
                     errors.append(f'{LABELS[key]} {params} — {str(exc)[:160]}')
     if not rows:

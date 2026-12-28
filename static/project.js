@@ -35,7 +35,7 @@ function showProject(){
  const pane=$('project');
  if(!dataset||busy){pane.textContent='Finish loading or running, then reopen Project.';return}
  const id=dataset.id;
- pane.innerHTML=`<div class="labhead"><div><h2>Project</h2><small>Portable settings · Visual ML Studio 0.14.0</small></div>
+ pane.innerHTML=`<div class="labhead"><div><h2>Project</h2><small>Portable settings · Visual ML Studio 0.15.0</small></div>
  <button class="btn primary" id="saveProject">Save project</button></div>
  <div class="labbox projectCard">
  <h3>${esc(dataset.name)}</h3>
